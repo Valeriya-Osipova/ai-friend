@@ -1,0 +1,17 @@
+.tools/
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.env*
+!.env.example
+*.db*
+*.sqlite*
+data/
+exports/
+raw/
+*.log
+*.zip
+conversations.json
+chat.html

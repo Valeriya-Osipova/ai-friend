@@ -1,0 +1,52 @@
+* {box-sizing:border-box}
+body {font:16px/1.5 "Segoe UI",sans-serif;color:#243935;background:#edece6}
+main {display:flex;max-width:1220px;margin:auto;height:100dvh;padding:24px;gap:22px}
+section,aside {background:#fffefa;border-radius:22px;overflow:hidden;border:1px solid #dfded7}
+section {flex:1;min-width:0;display:flex;flex-direction:column}
+header,.desktop,.composer,button,.chips {display:flex;align-items:center;gap:12px}
+header,footer {padding:20px 28px}
+header {justify-content:space-between;border-bottom:1px solid #ebeae5}
+b {font-size:19px}
+small {display:block;color:#596c68;font-size:13px}
+.avatar {display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#ffcfac;color:#843c27;font:italic 30px Georgia}
+.mode {background:#f9ecd4;color:#77471a;padding:6px 12px;border-radius:20px;font-size:13px}
+.feed {flex:1;overflow:auto;padding:20px 5%;background:#f8f7f2;overflow-anchor:none}
+.empty {text-align:center;max-width:310px;margin:auto;position:relative;top:45%;transform:translateY(-45%);color:#516762}
+.empty svg {color:#b05535}
+h1,h2 {font:normal 32px Georgia;margin:12px 0;color:#253f39}
+article {width:fit-content;max-width:80%;background:white;margin:14px 0;padding:12px 17px;border-radius:18px 18px 18px 4px;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 6px #00000008}
+article small {text-align:right;margin-top:5px;font-size:12px}
+.user {margin-left:auto;background:#20594f;color:white;border-radius:18px 18px 4px}
+.user small {color:#c6e4dc}
+button,textarea {font:inherit;color:inherit;background:none;border:none;padding:0;text-align:left}
+button {cursor:pointer}
+button:disabled {opacity:.55;cursor:default}
+button:hover:enabled {filter:brightness(.91)}
+.chips {flex-wrap:wrap;gap:6px;margin:9px 0 14px}
+.chips button,[role=alert] button {background:#e5f1eb;color:#22574b;font-size:14px;padding:7px 12px;border-radius:20px}
+[role=alert] {margin:8px 0}
+.composer {border:1px solid #cdd7d1;padding:10px 12px 10px 18px;border-radius:19px}
+.composer:focus-within {border-color:#287261}
+textarea {resize:none;flex:1;min-width:0;outline:none}
+.composer button {border-radius:50%;padding:10px;color:white;background:#20594f}
+aside {width:310px;align-self:flex-start;text-align:center;padding:0 24px 16px}
+.landscape {height:140px;margin:0 -24px;background:radial-gradient(circle at 72% 31%,#fff5cd 0 22px,transparent 23px),radial-gradient(ellipse 75% 65% at 8% 107%,#285d55 99%,transparent),radial-gradient(ellipse 90% 60% at 100% 110%,#619790 99%,transparent),linear-gradient(#fac29f,#ffe4bb)}
+aside .avatar {margin:-44px auto 0;border:4px solid white;width:88px;height:88px;font-size:44px}
+aside p {color:#526762}
+aside p:last-child {text-align:left}
+hr {border:0;border-top:1px solid #e8e4de}
+.mobile {display:none}
+@media(max-width:850px){
+ main {padding:0}
+ section {border:0;border-radius:0}
+ aside,.desktop {display:none}
+ aside.show {display:block;position:absolute;top:72px;left:10px;max-width:94%;max-height:80dvh;overflow:auto;box-shadow:0 12px 48px #24393538}
+ .mobile {display:flex;gap:6px}
+ .landscape button {float:right;padding:14px}
+ header,footer {padding:12px}
+ .mode {font-size:11px;padding:6px 8px;max-width:94px;text-align:center}
+ .avatar {width:38px;height:38px}
+ .chips button {font-size:12px;padding:6px 9px}
+ article {max-width:92%}
+}
+@media(max-height:550px){.empty{top:0;transform:none} .empty svg{display:none}}
