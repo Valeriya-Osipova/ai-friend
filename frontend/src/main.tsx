@@ -3,19 +3,14 @@ import { createRoot } from 'react-dom/client'
 import { ArrowUp, Camera, ChevronDown, MapPin, X } from 'lucide-react'
 import './style.css'
 
-type Character = {name:string, city:string, country:string, age:number, job:string, bio:string, suggestions:string[]}
-type Send = {text:string, client_message_id:string}
-type Message = Send & {id:number, author:string, created_at:string, status:string, error:string|null}
+import { api, type Character, type Send, type Message, type Provider } from './api'
 
-async function api<T>(path:string, body?:Send):Promise<T> {
-  const res = await fetch('/api/'+path, body && {
-    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
-  })
-  if (!res.ok) {
-    const detail = (await res.json().catch(()=>({})))?.detail
-    throw new Error(typeof detail==='string' ? detail : 'Сервер недоступен')
-  }
-  return res.json()
+const labels = {
+  demo: 'Демо без нейросети',
+  unchecked: 'OpenAI · нет проверки',
+  connected: 'OpenAI · подключено',
+  configuration_error: 'Ошибка настроек',
+  connection_error: 'OpenAI · ошибка связи'
 }
 
 function App(){
@@ -29,7 +24,12 @@ function App(){
   const feed = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const pending = rows.some(m=>m.status==='pending')
-  const demo = !!person?.suggestions.length
+  const [provider,setProvider] = useState<Provider>()
+  const demo = provider?.state === 'demo'
+  async function refreshProvider(){
+    try { setProvider(await api<Provider>('provider')) }
+    catch { setProvider(undefined) }
+  }
   const bottom = ()=>requestAnimationFrame(()=>{
     if(feed.current) feed.current.scrollTop=feed.current.scrollHeight
   })
@@ -39,6 +39,7 @@ function App(){
       const [profile,page] = await Promise.all([
         api<Character>('character'),api<Message[]>('messages'+(before?'?before='+before:''))
       ])
+      void refreshProvider()
       setPerson(profile)
       const height = feed.current?.scrollHeight || 0
       setRows(prev=>before?[...page,...prev]:page)
@@ -73,7 +74,7 @@ function App(){
     } catch(e){
       setRows(prev=>prev.map(m=>m.client_message_id===client_message_id?{...m,status:'failed'}:m))
       setFailure({message:e instanceof Error && !(e instanceof TypeError)?e.message:'Связь прервалась.', retry:item})
-    } finally {setBusy(false); bottom(); input.current?.focus()}
+    } finally {void refreshProvider(); setBusy(false); bottom(); input.current?.focus()}
   }
   function submit(text=draft){
     if(!text.trim()||busy||pending||!person||failure||Array.from(text).length>4000) return
@@ -88,7 +89,7 @@ function App(){
       <header>
         <div className="desktop">{identity}</div>
         <button className="mobile" onClick={()=>setOpen(!open)} aria-expanded={open}>{identity}<ChevronDown size={16}/></button>
-        {person&&<span className="mode">{demo?'Демо без нейросети':'OpenAI'}</span>}
+        {person&&<span className="mode" title={provider?.detail}>{provider?labels[provider.state]:'Нет данных'}</span>}
       </header>
       <div className="feed" ref={feed} role="log">
         {more&&<button disabled={busy||!!failure} onClick={()=>load(rows[0].id)}>Ранее</button>}

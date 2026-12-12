@@ -1,0 +1,101 @@
+import json
+import sqlite3
+from unittest.mock import Mock
+
+import httpx
+import openai
+import pytest
+from fastapi.testclient import TestClient
+
+from main import create_app
+from test_chat import URL, payload
+
+
+@pytest.fixture
+def offline(monkeypatch):
+    monkeypatch.setenv("CHAT_MODE", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "fake-only")
+    monkeypatch.setenv("OPENAI_MODEL", "test-model")
+    monkeypatch.setenv("OPENAI_TIMEOUT", "7")
+    monkeypatch.setenv("OPENAI_MAX_OUTPUT_TOKENS", "123")
+    handler = Mock(side_effect=httpx.ConnectError("fake-only"))
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request",
+                        lambda self, request: transport.handle_request(request))
+    return handler
+
+
+def state(client):
+    return client.get("/api/provider").json()["state"]
+
+
+def test_no_key(tmp_path, offline, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    with TestClient(create_app(tmp_path/"chat")) as client:
+        assert state(client) == "configuration_error"
+        assert client.get("/api/health").json()["mode"] == "openai"
+        assert client.post(URL, json=payload()).status_code == 502
+        assert client.get(URL).json()[0]["status"] == "failed"
+        assert client.get("/api/usage").json() == []
+    offline.assert_not_called()
+
+
+def test_offline_restart(tmp_path, offline, monkeypatch):
+    path = tmp_path/"chat"
+    monkeypatch.setenv("CHAT_MODE", "demo")
+    with TestClient(create_app(path)) as client:
+        assert state(client) == "demo"
+        pair = client.post(URL, json=payload()).json()
+        assert client.get("/api/usage").json() == []
+    monkeypatch.setenv("CHAT_MODE", "openai")
+    with TestClient(create_app(path)) as client:
+        assert client.get(URL).json() == pair
+        assert state(client) == "unchecked"
+        offline.assert_not_called()
+        assert client.post(URL, json=payload()).status_code == 502
+        assert state(client) == "connection_error"
+        assert "fake-only" not in client.get(URL).text
+        stats = client.get("/api/usage").json()[0]
+        assert stats["total_tokens"] is None and stats["status"] == "network"
+        assert offline.call_count == 1
+
+
+@pytest.mark.parametrize("code,reason,status", [
+    (429, "insufficient_quota", "quota"), (429, "rate_limit_exceeded", "rate_limit"),
+    (401, "invalid_api_key", "auth"), (404, "model_not_found", "unavailable")])
+def test_errors(tmp_path, offline, code, reason, status):
+    offline.side_effect = None
+    offline.return_value = httpx.Response(code, json={"error":{"code":reason,"message":"fake-only"}})
+    with TestClient(create_app(tmp_path/"chat")) as client:
+        assert client.post(URL, json=payload()).status_code == 502
+        assert status == client.get("/api/usage").json()[0]["status"]
+        for url in (URL, "/api/provider", "/api/usage"):
+            assert "fake-only" not in client.get(url).text
+
+
+def test_sdk_context_usage(tmp_path, offline):
+    path = tmp_path/"chat"
+    offline.side_effect = lambda request: httpx.Response(200, json={
+        "id":"resp_1", "object":"response", "model":"test-model", "status":"completed",
+        "output":[{"type":"message","role":"assistant","status":"completed",
+                   "content":[{"type":"output_text","text":'{"reply":"Да"}',"annotations":[]}]}],
+        "usage":{"input_tokens":8,"output_tokens":4,"total_tokens":12}
+    })
+    with TestClient(create_app(path)) as client:
+        data = payload("уникальная строка")
+        for item in (payload("раньше"), data, data):
+            assert client.post(URL, json=item).status_code == 200
+        assert offline.call_count == 2 and state(client) == "connected"
+        req = offline.call_args.args[0]
+        body = json.loads(req.content)
+        assert req.extensions["timeout"]["read"] == 7
+        assert body["max_output_tokens"] == 123 and body["store"] is False
+        assert body["text"]["format"]["type"] == "json_schema"
+        assert data["text"] not in body["instructions"] and "София" in body["instructions"]
+        assert [x["content"] for x in body["input"]] == ["раньше", "Да", data["text"]]
+        stats, = client.get("/api/usage").json()
+        assert stats["requests"] == 2 and stats["model"] == "test-model"
+        assert [stats[x+"_tokens"] for x in ("input","output","total")] == [16,8,24]
+        assert stats["avg_duration_ms"] >= 0
+    with sqlite3.connect(path) as conn:
+        assert conn.execute("select message_id from ai_requests order by id").fetchall() == [(1,), (3,)]

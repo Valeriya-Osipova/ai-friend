@@ -1,0 +1,19 @@
+export type Character = {name:string, city:string, country:string, age:number, job:string, bio:string, suggestions:string[]}
+export type Send = {text:string, client_message_id:string}
+export type Message = Send & {id:number, author:string, created_at:string, status:string, error:string|null}
+
+export async function api<T>(path:string, body?:Send):Promise<T> {
+  const res = await fetch('/api/'+path, body && {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+  })
+  if (!res.ok) {
+    const detail = (await res.json().catch(()=>({})))?.detail
+    throw new Error(typeof detail==='string' ? detail : 'Сервер недоступен')
+  }
+  return res.json()
+}
+
+export type Provider = {
+  state: 'demo' | 'unchecked' | 'connected' | 'configuration_error' | 'connection_error'
+  detail: string
+}

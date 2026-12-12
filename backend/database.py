@@ -1,0 +1,83 @@
+from datetime import datetime, timezone
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import MetaData, Table, create_engine, func, select
+
+from config import ROOT
+from errors import Conflict
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+class Database:
+    def __init__(self, path):
+        path.parent.mkdir(exist_ok=True, parents=True)
+        self.engine = create_engine(f"sqlite:///{path}", hide_parameters=True)
+        cfg = Config()
+        cfg.set_main_option("script_location", str(ROOT / "migrations"))
+        with self.engine.begin() as conn:
+            cfg.attributes["connection"] = conn
+            command.upgrade(cfg, "head")
+            metadata = MetaData()
+            self.messages = m = Table("messages", metadata, autoload_with=conn)
+            self.requests = Table("ai_requests", metadata, autoload_with=conn)
+            conn.execute(m.update().where(m.c.status == "pending").values(
+                status="failed", error="Сервер перезапущен во время отправки."))
+
+    def history(self, before=None, limit=50):
+        m = self.messages
+        query = select(m).order_by(m.c.id.desc()).limit(limit)
+        if before is not None:
+            query = query.where(m.c.id < before)
+        with self.engine.connect() as conn:
+            return conn.execute(query).mappings().all()[::-1]
+
+    def _pair(self, conn, uid):
+        m = self.messages
+        query = select(m).where(m.c.client_message_id == uid).order_by(m.c.id)
+        return conn.execute(query).mappings().all()
+
+    def start(self, uid, text):
+        m = self.messages
+        with self.engine.begin() as conn:
+            rows = self._pair(conn, uid)
+            if rows and rows[0].text != text:
+                raise Conflict("Этот UUID уже использован для другого текста.")
+            if len(rows) == 2:
+                return rows
+            if rows:
+                conn.execute(m.update().where(m.c.id == rows[0].id).values(status="pending", error=None))
+            else:
+                conn.execute(m.insert().values(client_message_id=uid, author="user", text=text,
+                                               created_at=now(), status="pending"))
+            return self._pair(conn, uid)
+
+    def finish(self, user, reply, error, attempt):
+        m = self.messages
+        with self.engine.begin() as conn:
+            conn.execute(m.update().where(m.c.id == user.id).values(
+                status="failed" if error else "sent", error=error))
+            if not error:
+                conn.execute(m.insert().values(client_message_id=user.client_message_id,
+                    author="assistant", text=reply, created_at=now(), status="sent"))
+            if attempt:
+                conn.execute(self.requests.insert().values(message_id=user.id, **attempt))
+            return self._pair(conn, user.client_message_id)
+
+    def usage(self):
+        c = self.requests.c
+        group = (c.provider, c.model, c.status)
+        query = select(
+            *group, func.count().label("requests"),
+            func.count(c.total_tokens).label("requests_with_total"),
+            func.sum(c.input_tokens).label("input_tokens"),
+            func.sum(c.output_tokens).label("output_tokens"),
+            func.sum(c.total_tokens).label("total_tokens"),
+            func.avg(c.duration_ms).label("avg_duration_ms"),
+            func.max(c.created_at).label("last_request_at"),
+        ).group_by(*group).order_by(*group)
+        with self.engine.connect() as conn:
+            return conn.execute(query).mappings().all()
