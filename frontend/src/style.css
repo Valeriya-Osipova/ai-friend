@@ -50,3 +50,42 @@ hr {border:0;border-top:1px solid #e8e4de}
  article {max-width:92%}
 }
 @media(max-height:550px){.empty{top:0;transform:none} .empty svg{display:none}}
+
+main {max-width:1520px;gap:16px}
+nav {width:260px;flex-shrink:0;background:#fffefa;border:1px solid #dfded7;border-radius:22px;padding:12px;overflow:auto}
+nav h2 {margin:10px 12px 24px;font-size:26px}
+nav button {width:100%;padding:14px 10px;gap:10px;border-radius:16px}
+nav button[aria-current=true] {background:#e5f1eb}
+nav time {font-size:11px;color:#526762;align-self:flex-start;margin-top:5px}
+.preview {flex:1;min-width:0}
+.preview small {text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.avatar {flex-shrink:0}
+.avatar.mark {background:#d6e1f3;color:#344765}
+aside:has(.mark) .landscape {filter:hue-rotate(155deg) saturate(.65)}
+aside {width:285px;max-height:100%;overflow:auto}
+aside h2 {font-size:24px}
+.about {text-align:left;font-size:15px}
+.about h3 {font-size:15px;margin-bottom:0}
+.about p {margin-top:5px}
+.conversation {display:contents}
+.hidden {display:none}
+.chips.expanded {max-height:24dvh;overflow:auto}
+footer {max-height:55dvh;overflow:auto}
+@media(min-width:851px) and (max-width:1130px){
+ main {padding:8px;gap:8px}
+ nav {width:205px}
+ aside {width:212px;padding-inline:12px}
+ header,footer {padding:14px}
+ .mode {max-width:106px}
+}
+@media(max-width:850px){
+ nav {width:100%;border-radius:0}
+ .opened nav,.listing .conversation {display:none}
+ nav button[aria-current=true] {background:none}
+ header {gap:5px}
+ header .mobile small {font-size:11px}
+ header .mobile b {font-size:16px}
+ .back {padding:5px}
+ .mode {flex-shrink:0}
+ aside.show {z-index:1}
+}

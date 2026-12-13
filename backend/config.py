@@ -25,3 +25,8 @@ class Settings(BaseModel):
                    model=env.get("OPENAI_MODEL", "gpt-4.1-mini"),
                    timeout=env.get("OPENAI_TIMEOUT", "25"),
                    max_tokens=env.get("OPENAI_MAX_OUTPUT_TOKENS", "300"))
+
+
+def context_budget():
+    env = {**dotenv_values(ROOT / ".env", interpolate=False), **os.environ}
+    return max(8000, int(env.get("CONTEXT_MAX_CHARS", "12000")))

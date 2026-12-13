@@ -1,4 +1,4 @@
-export type Character = {name:string, city:string, country:string, age:number, job:string, bio:string, suggestions:string[]}
+export type Character = {id:string, surname:string, traits:string[], interests:string[], name:string, city:string, country:string, age:number, job:string, bio:string, suggestions:string[]}
 export type Send = {text:string, client_message_id:string}
 export type Message = Send & {id:number, author:string, created_at:string, status:string, error:string|null}
 
@@ -17,3 +17,5 @@ export type Provider = {
   state: 'demo' | 'unchecked' | 'connected' | 'configuration_error' | 'connection_error'
   detail: string
 }
+
+export type Conversation = {id:string, name:string, last:Message|null}

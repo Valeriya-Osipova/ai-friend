@@ -2,8 +2,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
 
-from config import ROOT
-from context import PROFILE
+from catalog import load_catalog
+from config import ROOT, context_budget
+from context import build_context
 from database import Database
 from errors import Conflict, Failure
 from providers import ChatProvider, select_provider
@@ -14,8 +15,20 @@ from service import MessageService
 def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None):
     chat = select_provider() if provider is None else provider
     mode = getattr(chat, "mode", "demo")
-    db = Database(path)
-    service = MessageService(db, chat)
+    people, scenarios = load_catalog()
+    budget = context_budget()
+    for person in people.values():
+        core = build_context(person, scenarios, person.initial_state.model_dump(), [], "", 0)
+        if len(core.instructions) + 4020 > budget:
+            raise ValueError("Увеличьте CONTEXT_MAX_CHARS для обязательной части контекста")
+    db = Database(path, people)
+    services = {key: MessageService(db, chat, person, scenarios, budget)
+                for key, person in people.items()}
+
+    def lookup(key):
+        if key not in people:
+            raise HTTPException(404, "Персонаж не найден.")
+        return people[key]
 
     @asynccontextmanager
     async def lifespan(app):
@@ -35,22 +48,44 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
         return {"mode": mode, "state": chat.state, "detail": chat.detail}
 
     @app.get("/api/usage")
-    def usage():
-        return db.usage()
+    def usage(character_id: str | None = None):
+        if character_id is not None:
+            lookup(character_id)
+        return db.usage(character_id)
+
+    @app.get("/api/characters")
+    def characters():
+        result = []
+        for key in sorted(people, key=lambda k: k != "sofia"):
+            last = db.history(key, limit=1)
+            result.append({"id": key, "name": people[key].profile.name,
+                           "last": last[0] if last else None})
+        return result
 
     @app.get("/api/character")
-    def character():
-        return {k: v for k, v in PROFILE.items() if k not in ("examples", "events")} | {
-            "suggestions": list(PROFILE["examples"]) if mode == "demo" else []}
+    @app.get("/api/characters/{character_id}")
+    def character(character_id: str = "sofia"):
+        return lookup(character_id).public() | {
+            "suggestions": [s.text for s in scenarios.values()] if mode == "demo" else []}
+
+    @app.get("/api/characters/{character_id}/state")
+    def state(character_id: str):
+        lookup(character_id)
+        return db.state(character_id)
 
     @app.get("/api/messages")
-    def history(before: int | None = None, limit: int = Query(50, ge=1, le=100)):
-        return db.history(before, limit)
+    @app.get("/api/characters/{character_id}/messages")
+    def history(character_id: str = "sofia", before: int | None = None,
+                limit: int = Query(50, ge=1, le=100)):
+        lookup(character_id)
+        return db.history(character_id, before, limit)
 
     @app.post("/api/messages")
-    def send(body: Send):
+    @app.post("/api/characters/{character_id}/messages")
+    def send(body: Send, character_id: str = "sofia"):
+        lookup(character_id)
         try:
-            return service.send(body)
+            return services[character_id].send(body)
         except Conflict as exc:
             raise HTTPException(409, str(exc)) from None
         except Failure as exc:
