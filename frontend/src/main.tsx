@@ -14,6 +14,19 @@ const labels = {
   connection_error: 'OpenAI · ошибка связи'
 }
 
+type Emotion = {
+  current_emotion:string, mood_label:string, immediate_reaction:string|null,
+  reaction_label:string|null, reaction_duration_ms:number, reasons:string[]
+}
+
+function Mood({value}:{value:Emotion}){
+  const emotion=value.immediate_reaction || value.current_emotion
+  const icons:Record<string,string>={happy:'☀',excited:'✦',sad:'☂',neutral:'◯',tired:'☾',anxious:'≈',angry:'ϟ',embarrassed:'❀'}
+  return <small className="mood" data-emotion={emotion} aria-live="polite">
+    <span aria-hidden>{icons[emotion]}</span> {value.reaction_label || value.mood_label}
+  </small>
+}
+
 function Avatar({person}:{person:{name:string,id:string}}){
   return <span aria-hidden className={'avatar '+person.id}>{person.name[0]}</span>
 }
@@ -60,6 +73,16 @@ type ChatProps={id:string,visible:boolean,back:()=>void,refresh:()=>Promise<void
 
 function Chat({id,visible,back,refresh}:ChatProps){
   const path='characters/'+id
+  const [emotion,setEmotion]=useState<Emotion>()
+  const active=useRef(visible)
+  active.current=visible
+  useEffect(()=>{
+    if(!emotion?.immediate_reaction)return
+    const reset=()=>setEmotion({...emotion,immediate_reaction:null,reaction_label:null})
+    if(!visible){reset(); return}
+    const timer=setTimeout(reset,emotion.reaction_duration_ms)
+    return ()=>clearTimeout(timer)
+  },[emotion,visible])
   const draftKey='draft:'+id
   const [loading,setLoading]=useState(false)
   const [expanded,setExpanded]=useState(false)
@@ -94,6 +117,7 @@ function Chat({id,visible,back,refresh}:ChatProps){
       const [profile,page] = await Promise.all([
         api<Character>(path),api<Message[]>(path+'/messages'+(before?'?before='+before:''))
       ])
+      if(!before) setEmotion(await api<Emotion>(path+'/emotions'))
       setPerson(profile)
       const height = feed.current?.scrollHeight || 0
       setRows(prev=>before?[...page,...prev]:page)
@@ -129,7 +153,8 @@ function Chat({id,visible,back,refresh}:ChatProps){
       [...prev,{text,client_message_id,id:-1,status:'pending',author:'user',created_at:new Date().toISOString(),error:null}])
     bottom()
     try {
-      const pair=await api<Message[]>(path+'/messages',{text,client_message_id})
+      const {messages:pair,emotions}=await api<{messages:Message[],emotions:Emotion}>(path+'/messages?emotions=true',{text,client_message_id})
+      setEmotion(active.current?emotions:{...emotions,immediate_reaction:null,reaction_label:null})
       setRows(prev=>[...prev.filter(m=>m.client_message_id!==client_message_id),...pair].sort((a,b)=>a.id-b.id))
     } catch(e){
       setRows(prev=>prev.map(m=>m.client_message_id===client_message_id?{...m,status:'failed'}:m))
@@ -142,7 +167,7 @@ function Chat({id,visible,back,refresh}:ChatProps){
     void send({text:text.trim(),client_message_id:crypto.randomUUID()})
   }
   const avatar=person&&<Avatar person={person}/>
-  const identity=<>{avatar}<span><b>{person?.name||'…'}</b><small>{person?.city} · AI-персонаж</small></span></>
+  const identity=<>{avatar}<span><b>{person?.name||'…'}</b>{emotion&&<Mood value={emotion}/>}</span></>
   const tooLong=Array.from(draft).length>4000
   return <div className={visible?"conversation":"hidden"} onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}}>
     <section>
@@ -193,6 +218,11 @@ function Chat({id,visible,back,refresh}:ChatProps){
       <h2>{person.name} {person.surname}, {person.age}</h2>
       <span>{person.job} · AI-персонаж</span>
       <p><MapPin size={16}/> {person.city}, {person.country}</p>
+      {emotion&&<div className="mood-details">
+        <Mood value={{...emotion,immediate_reaction:null,reaction_label:null}}/>
+        <h3>Что повлияло на настроение</h3>
+        {emotion.reasons.length?emotion.reasons.map((reason,i)=><p key={i}>{reason}</p>):<p>Пока без изменений</p>}
+      </div>}
       <Memories id={id} revision={rows.at(-1)?.id??0}/>
       <hr/><div className="about"><p>{person.bio}</p>
         <h3>Интересы</h3><p>{person.interests.join(' · ')}</p>

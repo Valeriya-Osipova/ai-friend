@@ -89,3 +89,10 @@ footer {max-height:55dvh;overflow:auto}
  .mode {flex-shrink:0}
  aside.show {z-index:1}
 }
+
+.mood {display:block;color:#32635a;font-size:13px;font-weight:600}
+.mood[data-emotion=angry],.mood[data-emotion=anxious] {color:#963e34}
+.mood[data-emotion=embarrassed],.mood[data-emotion=excited] {color:#8e466c}
+.mood-details {text-align:left;background:#f1f5ee;padding:12px;border-radius:14px;margin-bottom:12px}
+.mood-details h3 {font-size:14px;margin:10px 0 4px}
+.mood-details p {font-size:13px;margin:6px 0;line-height:1.35}

@@ -32,9 +32,29 @@ class MemoryEdit(BaseModel):
     value: str = Field(min_length=1, max_length=300)
 
 
+Kind = Literal["neutral", "compliment", "support", "friendly_joke", "interest", "gratitude", "constructive_criticism", "insult", "conflict", "reconciliation", "good_news", "user_distress", "encouragement"]
+
+
+class Signal(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    type: Kind
+    intensity: Literal["low", "medium", "high"]
+    evidence: str = Field(max_length=160)
+
+
 class ChatResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
     messages: list[str] = Field(min_length=1, max_length=3)
+
+    emotional_signal: Signal = Field(default_factory=lambda: Signal(type="neutral", intensity="low", evidence=""))
+
+    @field_validator("emotional_signal", mode="before")
+    @classmethod
+    def validate_signal(cls, value):
+        try:
+            return Signal.model_validate(value)
+        except ValidationError:
+            return Signal(type="neutral", intensity="low", evidence="")
 
     memory_candidates: list[MemoryCandidate] = Field(default_factory=list, max_length=5)
 

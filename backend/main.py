@@ -8,6 +8,8 @@ from context import build_context
 from database import Database
 from errors import Conflict, Failure
 from providers import ChatProvider, select_provider
+from emotions import public
+from sqlalchemy import select
 from schemas import Send
 from service import MessageService
 from memory_api import mount_memory
@@ -74,6 +76,21 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
         lookup(character_id)
         return db.state(character_id)
 
+    @app.get("/api/characters/{character_id}/emotions")
+    def emotions(character_id: str):
+        lookup(character_id)
+        return public(db, character_id)
+
+    @app.get("/api/characters/{character_id}/emotion-events")
+    def events(character_id: str, before: int | None = None, limit: int = Query(20, ge=1, le=100)):
+        lookup(character_id)
+        e = db.events.c
+        query = select(db.events).where(e.character_id == character_id)
+        if before is not None:
+            query = query.where(e.id < before)
+        with db.engine.connect() as conn:
+            return conn.execute(query.order_by(e.id.desc()).limit(limit)).mappings().all()
+
     @app.get("/api/messages")
     @app.get("/api/characters/{character_id}/messages")
     def history(character_id: str = "sofia", before: int | None = None,
@@ -83,10 +100,10 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
 
     @app.post("/api/messages")
     @app.post("/api/characters/{character_id}/messages")
-    def send(body: Send, character_id: str = "sofia"):
+    def send(body: Send, character_id: str = "sofia", emotions: bool = False):
         lookup(character_id)
         try:
-            return services[character_id].send(body)
+            return services[character_id].send(body, emotions)
         except Conflict as exc:
             raise HTTPException(409, str(exc)) from None
         except Failure as exc:

@@ -1,0 +1,282 @@
+{
+  "version": "2.3.1",
+  "limits": {
+    "mood": 10,
+    "energy": 5,
+    "stress": 10,
+    "trust": 5,
+    "self_esteem": 5,
+    "motivation": 8
+  },
+  "intensity": {
+    "low": 0.5,
+    "medium": 1,
+    "high": 1.5
+  },
+  "repeat": [
+    1,
+    0.65,
+    0.35,
+    0.15
+  ],
+  "window": 5,
+  "duplicate": 0.25,
+  "temperament": {
+    "sensitivity": 0.5,
+    "optimism": 0.4,
+    "min": 0.7,
+    "max": 1.4
+  },
+  "visual": {
+    "stress": 72,
+    "energy": 32,
+    "sad": 35,
+    "happy": 65,
+    "excited": 80,
+    "motivation": 75,
+    "margin": 4,
+    "duration_ms": 6000
+  },
+  "events": {
+    "neutral": {
+      "label": "Разговор",
+      "reaction": null,
+      "base": {
+        "mood": 0,
+        "energy": 0,
+        "stress": 0,
+        "trust": 0,
+        "self_esteem": 0,
+        "motivation": 0
+      }
+    },
+    "compliment": {
+      "label": "Комплимент",
+      "reaction": "embarrassed",
+      "base": {
+        "mood": 4,
+        "energy": 0,
+        "stress": -1,
+        "trust": 1,
+        "self_esteem": 3,
+        "motivation": 1
+      }
+    },
+    "support": {
+      "label": "Поддержка",
+      "reaction": "happy",
+      "base": {
+        "mood": 6,
+        "energy": 1,
+        "stress": -5,
+        "trust": 3,
+        "self_esteem": 2,
+        "motivation": 3
+      }
+    },
+    "friendly_joke": {
+      "label": "Дружеская шутка",
+      "reaction": "happy",
+      "base": {
+        "mood": 4,
+        "energy": 1,
+        "stress": -2,
+        "trust": 1,
+        "self_esteem": 0,
+        "motivation": 0
+      }
+    },
+    "interest": {
+      "label": "Интерес к увлечениям",
+      "reaction": "excited",
+      "base": {
+        "mood": 3,
+        "energy": 1,
+        "stress": 0,
+        "trust": 2,
+        "self_esteem": 1,
+        "motivation": 3
+      }
+    },
+    "gratitude": {
+      "label": "Благодарность",
+      "reaction": "happy",
+      "base": {
+        "mood": 3,
+        "energy": 0,
+        "stress": -1,
+        "trust": 1,
+        "self_esteem": 1,
+        "motivation": 0
+      }
+    },
+    "constructive_criticism": {
+      "label": "Замечание",
+      "reaction": "embarrassed",
+      "base": {
+        "mood": -1,
+        "energy": 0,
+        "stress": 2,
+        "trust": 0,
+        "self_esteem": -1,
+        "motivation": 1
+      }
+    },
+    "insult": {
+      "label": "Оскорбление",
+      "reaction": "angry",
+      "base": {
+        "mood": -7,
+        "energy": -1,
+        "stress": 6,
+        "trust": -5,
+        "self_esteem": -3,
+        "motivation": -2
+      }
+    },
+    "conflict": {
+      "label": "Спор",
+      "reaction": "angry",
+      "base": {
+        "mood": -6,
+        "energy": -2,
+        "stress": 7,
+        "trust": -3,
+        "self_esteem": -1,
+        "motivation": -2
+      }
+    },
+    "reconciliation": {
+      "label": "Примирение",
+      "reaction": "happy",
+      "base": {
+        "mood": 5,
+        "energy": 0,
+        "stress": -5,
+        "trust": 2,
+        "self_esteem": 1,
+        "motivation": 1
+      }
+    },
+    "good_news": {
+      "label": "Хорошая новость",
+      "reaction": "excited",
+      "base": {
+        "mood": 3,
+        "energy": 0,
+        "stress": 0,
+        "trust": 1,
+        "self_esteem": 0,
+        "motivation": 0
+      }
+    },
+    "user_distress": {
+      "label": "Переживания собеседника",
+      "reaction": null,
+      "base": {
+        "mood": 0,
+        "energy": 0,
+        "stress": 0,
+        "trust": 0,
+        "self_esteem": 0,
+        "motivation": 0
+      }
+    },
+    "encouragement": {
+      "label": "Ободрение",
+      "reaction": "excited",
+      "base": {
+        "mood": 4,
+        "energy": 1,
+        "stress": -2,
+        "trust": 2,
+        "self_esteem": 2,
+        "motivation": 5
+      }
+    },
+    "professional_success": {
+      "label": "Успех в работе",
+      "reaction": "excited",
+      "base": {
+        "mood": 7,
+        "energy": 1,
+        "stress": -3,
+        "trust": 0,
+        "self_esteem": 5,
+        "motivation": 6
+      }
+    },
+    "professional_failure": {
+      "label": "Неудача в работе",
+      "reaction": "sad",
+      "base": {
+        "mood": -6,
+        "energy": -2,
+        "stress": 6,
+        "trust": 0,
+        "self_esteem": -4,
+        "motivation": -3
+      }
+    },
+    "meeting_friend": {
+      "label": "Встреча с другом",
+      "reaction": "happy",
+      "base": {
+        "mood": 5,
+        "energy": 2,
+        "stress": -4,
+        "trust": 0,
+        "self_esteem": 1,
+        "motivation": 2
+      }
+    },
+    "good_rest": {
+      "label": "Отдых",
+      "reaction": "happy",
+      "base": {
+        "mood": 4,
+        "energy": 5,
+        "stress": -6,
+        "trust": 0,
+        "self_esteem": 0,
+        "motivation": 2
+      }
+    },
+    "conflict_with_friend": {
+      "label": "Ссора с другом",
+      "reaction": "angry",
+      "base": {
+        "mood": -6,
+        "energy": -2,
+        "stress": 7,
+        "trust": 0,
+        "self_esteem": -2,
+        "motivation": -2
+      }
+    },
+    "creative_success": {
+      "label": "Творческий успех",
+      "reaction": "excited",
+      "base": {
+        "mood": 8,
+        "energy": 2,
+        "stress": -4,
+        "trust": 0,
+        "self_esteem": 4,
+        "motivation": 7
+      }
+    },
+    "disappointing_news": {
+      "label": "Огорчительная новость",
+      "reaction": "sad",
+      "base": {
+        "mood": -4,
+        "energy": -1,
+        "stress": 4,
+        "trust": 0,
+        "self_esteem": -1,
+        "motivation": -2
+      }
+    }
+  }
+}

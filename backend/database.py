@@ -6,6 +6,7 @@ from sqlalchemy import MetaData, Table, create_engine, func, select, event
 
 from config import ROOT
 from errors import Conflict
+from emotions import apply_event
 from memory import MemoryStore
 
 
@@ -36,6 +37,7 @@ class Database:
                     character_id=key, **person.initial_state.model_dump()))
             self.messages = m = Table("messages", metadata, autoload_with=conn)
             self.memory = MemoryStore(conn, metadata, m, characters)
+            self.events = Table("emotion_events", metadata, autoload_with=conn)
             self.requests = Table("ai_requests", metadata, autoload_with=conn)
             conn.execute(m.update().where(m.c.status == "pending").values(
                 status="failed", error="Сервер перезапущен во время отправки."))
@@ -73,7 +75,7 @@ class Database:
                                                created_at=now(), status="pending"))
             return self._pair(conn, key, uid)
 
-    def finish(self, user, parts, error, attempt, candidates, selected, person):
+    def finish(self, user, parts, error, attempt, candidates, selected, person, signal):
         m = self.messages
         with self.engine.begin() as conn:
             conn.execute(m.update().where(m.c.id == user.id).values(
@@ -83,6 +85,7 @@ class Database:
                     author="assistant", text="\n".join(parts), parts=parts, created_at=now(), status="sent"))
                 answer = self._pair(conn, user.character_id, user.client_message_id)[1]
                 self.memory.commit(conn, user, answer, candidates, selected, person)
+                apply_event(self, conn, person, "conversation", user.client_message_id, user=user, signal=signal)
             if attempt:
                 conn.execute(self.requests.insert().values(message_id=user.id, **attempt))
             return self._pair(conn, user.character_id, user.client_message_id)

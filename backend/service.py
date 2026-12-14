@@ -2,6 +2,7 @@ from threading import Lock
 
 from context import build_context
 from config import MemorySettings
+from emotions import public
 from memory import rank
 from database import Database
 from errors import Conflict, Failure
@@ -19,14 +20,26 @@ class MessageService:
         self.sending = Lock()
         self.settings = MemorySettings.read()
 
-    def send(self, body: Send):
+    def send(self, body: Send, emotions=False):
         if not self.sending.acquire(blocking=False):
             raise Conflict("Уже готовится ответ. Повторите чуть позже.")
         try:
             rows = self.db.start(self.person.profile.id, str(body.client_message_id), body.text)
-            if len(rows) == 2:
-                return rows
-            return self._generate(rows[0])
+            fresh = len(rows) == 1
+            if fresh:
+                rows = self._generate(rows[0])
+            if emotions:
+                key = self.person.profile.id
+                reaction = None
+                if fresh:
+                    from sqlalchemy import select
+                    events = self.db.events.c
+                    with self.db.engine.connect() as conn:
+                        reaction = conn.scalar(select(events.immediate_reaction).where(
+                            events.character_id == key, events.source_type == "conversation",
+                            events.source_message_id == rows[0].id))
+                return dict(messages=rows, emotions=public(self.db,key,reaction))
+            return rows
         finally:
             self.sending.release()
 
@@ -50,7 +63,8 @@ class MessageService:
             error = str(exc)
         except Exception:
             error = "Не удалось получить ответ."
-        rows = self.db.finish(user, parts, error, context.attempt, candidates, context.memories, self.person)
+        rows = self.db.finish(user, parts, error, context.attempt, candidates, context.memories, self.person,
+                              result.emotional_signal if not error else None)
         if error:
             raise Failure(error)
         return rows

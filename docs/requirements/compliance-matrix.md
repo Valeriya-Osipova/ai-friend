@@ -4,7 +4,7 @@
 
 Все строки обязательны для сдачи (P1). DONE — проверено в пределах указанного критерия, PARTIAL — есть только часть, NOT_IMPLEMENTED — механизм отсутствует, NOT_VERIFIED — есть реализация без достаточной проверки, BLOCKED — есть конкретный блокер. Пустая реализация с файлами означает проверенную область поиска, где нужна доработка. Пути Python и каталогов backend указаны относительно backend/. Подтверждения — [отчёт](../project-audit.md), [ответы С1–М3](../openai-evaluation.md), тесты backend/test*.py, [Edge](../../tests/dialogues.cjs).
 
-DONE — 27, PARTIAL — 11, NOT_IMPLEMENTED — 23, NOT_VERIFIED — 2, BLOCKED — 0. Доля DONE = 27/63 = 42.9%. Все строки равновесны. Частичные баллы не начислялись. Это доля критериев, трудоёмкость не оценивалась.
+DONE — 31, PARTIAL — 11, NOT_IMPLEMENTED — 19, NOT_VERIFIED — 2, BLOCKED — 0. Доля DONE = 31/63 = 49.2%. Все строки равновесны. Частичные баллы не начислялись. Это доля критериев, трудоёмкость не оценивалась.
 
 |ID|Пункт и предмет|Приёмка|Статус|Есть|Файлы|Как проверить|Свидетельство|Пробел|Этап|Приоритет|
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -22,9 +22,9 @@ DONE — 27, PARTIAL — 11, NOT_IMPLEMENTED — 23, NOT_VERIFIED — 2, BLOCKED
 |FR-12|[L6](original-task.md#L6) Переписка|Возможен обмен сообщениями|DONE|POST и список сообщений|frontend/src/main.tsx, style.css|Отправить обоим|6 успешных ходов и Edge|—|—|P1|
 |FR-13|[L6](original-task.md#L6) Сохраняет характер|Не меняет образ при смене темы и давлении|PARTIAL|Различимы на коротком отрезке|context.py, providers.py|Сравнить роли|С1–М3|Длинный диалог, смена роли|4.3|P1|
 |FR-14|[L6](original-task.md#L6) Эмпатия|Откликается на усталость без обесценивания|PARTIAL|Есть поддержка, неоднозначный тон Софии|context.py, providers.py|Сообщить об усталости|С3, М3|Уточнить стиль и проверить повторно|4.2|P1|
-|FR-15|[L7](original-task.md#L7) Настроение от разговора|Реплика меняет mood один раз|NOT_IMPLEMENTED|—|service.py, main.py|Поддержка и повтор UUID|—|Вычислять дельту|2.3|P1|
-|FR-16|[L7](original-task.md#L7) Настроение от жизни|Событие меняет mood|NOT_IMPLEMENTED|—|service.py, main.py|Перенести встречу|—|Обработчик события|2.5|P1|
-|FR-17|[L7](original-task.md#L7) Настроение влияет на ответы|Разный тон при прочих равных|PARTIAL|Числа включены в инструкции|context.py, providers.py|Сравнить равные входы при разном mood|test_prompt только передача|Правила тона и парный тест|2.3|P1|
+|FR-15|[L7](original-task.md#L7) Настроение от разговора|Реплика меняет mood один раз|DONE|Один сигнал на UUID|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|—|2.3|P1|
+|FR-16|[L7](original-task.md#L7) Настроение от жизни|Событие меняет mood|PARTIAL|Тестовые события через сервис|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|Сюжетные события|2.5|P1|
+|FR-17|[L7](original-task.md#L7) Настроение влияет на ответы|Разный тон при прочих равных|DONE|Тон по состоянию в демо|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|—|2.3|P1|
 |FR-18|[L8](original-task.md#L8) История|После запуска видна переписка|DONE|SQLite и пагинация|database.py, migrations/|Перезапустить|test_restart|—|—|P1|
 |FR-19|[L8](original-task.md#L8) Важные сведения о пользователе|Факт доступен за окном истории|DONE|Изоляция и версии|facts.py, memory.py|Спросить после 13 ходов и рестарта|[Edge и mock](../memory-system.md), test_full_path|Оценить извлечение GPT вручную|2.2|P1|
 |FR-20|[L8](original-task.md#L8) Сведения о персонаже|Хранится устойчивый профиль|DONE|JSON и состояние|catalog.py, characters/|Перезапуск|test_restart_state, test_catalog|—|—|P1|
@@ -41,7 +41,7 @@ DONE — 27, PARTIAL — 11, NOT_IMPLEMENTED — 23, NOT_VERIFIED — 2, BLOCKED
 |FR-31|[L14](original-task.md#L14) Не утверждает точное знание чувств|Осторожное предположение|DONE|Оба говорят «похоже»|context.py, providers.py|Проверить модальность|С3, М3|—|—|P1|
 |FR-32|[L15](original-task.md#L15) Вымышленные личные истории|Фиктивные персонажи и события|DONE|Авторские анкеты и AI-маркировка|catalog.py, characters/|Сверить профили|biographies.md, С2 и М2|—|—|P1|
 |FR-33|[L15](original-task.md#L15) Разделение историй и новостей|Два явных типа контента|NOT_IMPLEMENTED|—|frontend/src/main.tsx, style.css|Сравнить карточки|—|Метки и типы|3.1|P1|
-|FR-34|[L16](original-task.md#L16) Объяснение настроения|Видна причина изменения|NOT_IMPLEMENTED|—|frontend/src/main.tsx, style.css|Показать дельту|—|Журнал причин|3.3|P1|
+|FR-34|[L16](original-task.md#L16) Объяснение настроения|Видна причина изменения|DONE|Причины в профиле|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|—|2.3|P1|
 |FR-35|[L16](original-task.md#L16) Объяснение параметров общения|Видно основание предпочтения|NOT_IMPLEMENTED|—|frontend/src/main.tsx, style.css|Раскрыть причину|—|Пояснение веса|3.3|P1|
 |FR-36|[L16](original-task.md#L16) Сохранение адаптации|Предпочтение после рестарта|NOT_IMPLEMENTED|—|database.py, migrations/|Перезапуск|—|Хранение оценок|3.2|P1|
 |FR-37|[L16](original-task.md#L16) Сброс адаптации|Восстановлены только предпочтения|NOT_IMPLEMENTED|—|database.py, migrations/|Сброс и перезапуск|—|Изолированный сброс|3.2|P1|
@@ -49,7 +49,7 @@ DONE — 27, PARTIAL — 11, NOT_IMPLEMENTED — 23, NOT_VERIFIED — 2, BLOCKED
 |FR-39|[L18](original-task.md#L18) Черты отдельно от настроения|Разные источники|DONE|JSON и character_state|catalog.py, characters/|Изменить trust и перезапустить|test_restart_state|—|—|P1|
 |FR-40|[L18](original-task.md#L18) Память событий отдельно|Независимый журнал|PARTIAL|Бытовые события отдельно|facts.py, migrations/versions/005_memory.py|Сверить источник|test_sdk_candidates|Журнал управляемых сюжетов|2.5|P1|
 |FR-41|[L18](original-task.md#L18) Объяснение формирования ответа|Известны данные конкретного хода|PARTIAL|Связи с фактами и оценки|context.py, memory_api.py|Проверить факторы ответа|test_prompt|Показать факторы в UI|3.3|P1|
-|FR-42|[L19](original-task.md#L19) Событие и настроение|Связь по ID с изменением|NOT_IMPLEMENTED|—|database.py, migrations/|Проследить источник дельты|—|Связь с событием|2.5|P1|
+|FR-42|[L19](original-task.md#L19) Событие и настроение|Связь по ID с изменением|DONE|Связь источника с дельтой|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|—|2.3|P1|
 |FR-43|[L19](original-task.md#L19) Согласованность сюжетов|Нет необъяснимого отката|NOT_IMPLEMENTED|—|service.py, main.py|Повторить переход|—|Проверка допустимых стадий|2.5|P1|
 |FR-44|[L20](original-task.md#L20) Ограничение изменения стиля|Предел реакции на оценку|NOT_IMPLEMENTED|—|service.py, main.py|Много одинаковых оценок|—|Границы параметров|3.2|P1|
 |FR-45|[L20](original-task.md#L20) Сохранение личности при адаптации|Не меняются базовые черты|NOT_IMPLEMENTED|—|service.py, main.py|Сверить профиль после оценок|—|Изолировать настройки|3.2|P1|
