@@ -11,9 +11,17 @@ from providers import ChatProvider, select_provider
 from emotions import public
 from sqlalchemy import select
 from life import Step
+from social import info, initiate, RULES
+from pydantic import BaseModel
+import time
 from schemas import Send
 from service import MessageService
 from memory_api import mount_memory
+
+
+class Preferences(BaseModel):
+    enabled: bool
+    paid: bool = False
 
 
 def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None):
@@ -63,8 +71,46 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
         for key in sorted(people, key=lambda k: k != "sofia"):
             last = db.history(key, limit=1)
             result.append({"id": key, "name": people[key].profile.name,
-                           "last": last[0] if last else None})
+                           "social": info(db,key,mode), "last": last[0] if last else None})
         return result
+
+    @app.put("/api/characters/{character_id}/initiative")
+    def preferences(character_id: str, prefs: Preferences):
+        lookup(character_id)
+        if prefs.enabled and mode=="openai" and not prefs.paid:
+            raise HTTPException(422,"Подтвердите расход API")
+        field = "openai" if mode=="openai" else "demo"
+        with db.engine.begin() as conn:
+            conn.exec_driver_sql(f"UPDATE social SET {field}=? WHERE character_id=?",
+                                 (int(prefs.enabled),character_id))
+        return info(db,character_id,mode)
+
+    @app.put("/api/characters/{character_id}/typing")
+    def typing(character_id: str):
+        lookup(character_id)
+        with db.engine.begin() as conn:
+            conn.exec_driver_sql("UPDATE social SET typing_until=? WHERE character_id=?",
+                                 (time.time()+RULES["typing"],character_id))
+
+    @app.put("/api/characters/{character_id}/read/{last_id}")
+    def read(character_id: str,last_id:int):
+        lookup(character_id)
+        with db.engine.begin() as conn:
+            conn.exec_driver_sql("UPDATE initiatives SET unread=0 WHERE character_id=? AND message_id<=?",
+                                 (character_id,last_id))
+
+    @app.post("/api/characters/{character_id}/initiative")
+    def check(character_id: str):
+        lookup(character_id)
+        service = services[character_id]
+        if not service.sending.acquire(blocking=False):
+            return None
+        try:
+            return initiate(service,mode)
+        except Failure as exc:
+            raise HTTPException(502,str(exc)) from None
+        finally:
+            service.sending.release()
 
     @app.get("/api/character")
     @app.get("/api/characters/{character_id}")

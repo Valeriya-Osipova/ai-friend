@@ -8,8 +8,8 @@ type Snapshot={
   events:{event_id:string,game_at:string,description:string}[]
 }
 
-export function Life({path,visible,busy,onMood}:{
-  path:string,visible:boolean,busy:boolean,onMood:(value:Emotion)=>void
+export function Life({path,visible,busy,onMood,onAdvance}:{
+  onAdvance:()=>void,path:string,visible:boolean,busy:boolean,onMood:(value:Emotion)=>void
 }){
   const [data,setData]=useState<Snapshot>()
   const [error,setError]=useState(false)
@@ -24,6 +24,7 @@ export function Life({path,visible,busy,onMood}:{
       if(request!==version.current)return
       setData(next)
       onMood(next.emotions)
+      if(step)onAdvance()
       retry.current=undefined
       setError(false)
     }catch{

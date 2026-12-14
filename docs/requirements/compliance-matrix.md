@@ -4,7 +4,7 @@
 
 Все строки обязательны для сдачи (P1). DONE — проверено в пределах указанного критерия, PARTIAL — есть только часть, NOT_IMPLEMENTED — механизм отсутствует, NOT_VERIFIED — есть реализация без достаточной проверки, BLOCKED — есть конкретный блокер. Пустая реализация с файлами означает проверенную область поиска, где нужна доработка. Пути Python и каталогов backend указаны относительно backend/. Подтверждения — [отчёт](../project-audit.md), [ответы С1–М3](../openai-evaluation.md), тесты backend/test*.py, [Edge](../../tests/dialogues.cjs).
 
-DONE — 36, PARTIAL — 9, NOT_IMPLEMENTED — 16, NOT_VERIFIED — 2, BLOCKED — 0. Доля DONE = 36/63 = 57.1%. Все строки равновесны. Частичные баллы не начислялись. Это доля критериев, трудоёмкость не оценивалась.
+DONE — 38, PARTIAL — 8, NOT_IMPLEMENTED — 15, NOT_VERIFIED — 2, BLOCKED — 0. Доля DONE = 38/63 = 60.3%. Все строки равновесны. Частичные баллы не начислялись. Это доля критериев, трудоёмкость не оценивалась.
 
 |ID|Пункт и предмет|Приёмка|Статус|Есть|Файлы|Как проверить|Свидетельство|Пробел|Этап|Приоритет|
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -13,8 +13,8 @@ DONE — 36, PARTIAL — 9, NOT_IMPLEMENTED — 16, NOT_VERIFIED — 2, BLOCKED 
 |FR-03|[L2](original-task.md#L2) Повседневные дела|Описано занятие в обычной жизни|DONE|Заказы, учёба и музыка|catalog.py, characters/|Сверить анкеты|С1, М1|—|—|P1|
 |FR-04|[L2](original-task.md#L2) Собственные истории|Есть личная линия с участниками|DONE|Выставка и распад группы|catalog.py, characters/|Спросить о переживаниях|С2, М2|—|—|P1|
 |FR-05|[L3](original-task.md#L3) Город и страна|Видны оба места проживания|DONE|Барселона, Испания и Санкт-Петербург, Россия|catalog.py, characters/|GET обоих профилей|test_catalog, анкеты|—|—|P1|
-|FR-06|[L3](original-task.md#L3) Сам поднимает темы|Инициатива без вопроса|NOT_IMPLEMENTED|—|service.py, main.py|Вернуться после события|—|Однократная инициатива|2.5|P1|
-|FR-07|[L3](original-task.md#L3) Сам рассказывает о жизни|Сам начинает личную историю|PARTIAL|Рассказывает по просьбе|context.py, providers.py|Открыть чат без отправки|С2, М2 только по запросу|Привязка к событию|2.5|P1|
+|FR-06|[L3](original-task.md#L3) Сам поднимает темы|Инициатива без вопроса|DONE|Инициатива по событию в демо|social.py, providers.py|[Проверка](../../README.md#social25)|test_social.py, tests/social.cjs|—|2.5|P1|
+|FR-07|[L3](original-task.md#L3) Сам рассказывает о жизни|Сам начинает личную историю|DONE|Инициатива по событию в демо|social.py, providers.py|[Проверка](../../README.md#social25)|test_social.py, tests/social.cjs|—|2.5|P1|
 |FR-08|[L5](original-task.md#L5) Биография|Предыстория обоих связна|DONE|Семья, учёба, занятия|catalog.py, characters/|Читать profile.json|test_catalog, biographies.md|—|—|P1|
 |FR-09|[L5](original-task.md#L5) Привычки|У каждого свои привычки|DONE|Прогулки с камерой, запись риффов|catalog.py, characters/|Проверить habits|test_config, анкеты|—|—|P1|
 |FR-10|[L5](original-task.md#L5) Интересы|Отдельные списки в профилях|DONE|Фото и музыка|catalog.py, characters/|Профиль и GET|test_catalog, Edge|—|—|P1|

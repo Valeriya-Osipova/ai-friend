@@ -4,7 +4,7 @@ import { ArrowUp, ArrowLeft, Camera, ChevronDown, MapPin, X } from 'lucide-react
 import './style.css'
 import { Memories } from './Memories'
 
-import { api, type Character, type Send, type Message, type Conversation, type Provider } from './api'
+import { api, type Character, type Send, type Message, type Conversation, type Social, type Provider } from './api'
 
 const labels = {
   demo: 'Демо без нейросети',
@@ -60,20 +60,20 @@ function App(){
       {failed&&<button onClick={refresh}>Обновить список</button>}
       {chats.map(c=><button key={c.id} aria-current={selected===c.id} onClick={()=>select(c.id)}>
         <Avatar person={c}/>
-        <span className="preview"><b>{c.name}</b>
+        <span className="preview"><b>{c.name}</b>{c.social.unread>0&&<em className="unread" aria-label="Непрочитанные">{c.social.unread}</em>}
           <small>{c.last?(c.last.author==='user'?'Вы · ':'')+c.last.text:'Начать разговор'}</small>
         </span>
         {c.last&&<time>{new Date(c.last.created_at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</time>}
       </button>)}
     </nav>
-    {chats.map(c=><Chat key={c.id} id={c.id} visible={selected===c.id}
+    {chats.map(c=><Chat social={c.social} latest={c.last?.id} key={c.id} id={c.id} visible={selected===c.id}
       back={()=>select('')} refresh={refresh}/>)}
   </main>
 }
 
-type ChatProps={id:string,visible:boolean,back:()=>void,refresh:()=>Promise<void>}
+type ChatProps={social:Social,latest?:number,id:string,visible:boolean,back:()=>void,refresh:()=>Promise<void>}
 
-function Chat({id,visible,back,refresh}:ChatProps){
+function Chat({id,social,latest,visible,back,refresh}:ChatProps){
   const path='characters/'+id
   const [emotion,setEmotion]=useState<Emotion>()
   const active=useRef(visible)
@@ -99,6 +99,69 @@ function Chat({id,visible,back,refresh}:ChatProps){
   const feed = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const pending = rows.some(m=>m.status==='pending')
+  const [notice,setNotice]=useState('')
+  const lastPing=useRef(0)
+  const typing=useRef(0)
+  const checking=useRef(false)
+  const blocked=useRef(false)
+  blocked.current=busy||pending||loading||!!failure
+  async function check(){
+    if(document.hidden||checking.current||blocked.current||Date.now()-typing.current<social.typing*1000)return
+    checking.current=true
+    try{
+      if(social.enabled)await api<number|null>(path+'/initiative',{})
+      await refresh()
+    }catch{setNotice('Не удалось проверить самостоятельные сообщения')}
+    finally{checking.current=false}
+  }
+  useEffect(()=>{
+    const tick=()=>void check()
+    const timer=setInterval(tick,social.poll*1000)
+    const start=setTimeout(tick,500)
+    document.addEventListener('visibilitychange',tick)
+    return ()=>{
+      clearInterval(timer)
+      clearTimeout(start)
+      document.removeEventListener('visibilitychange',tick)
+    }
+  },[social.enabled,social.poll,social.typing])
+  useEffect(()=>{
+    if(!latest||loading||busy||pending||failure||latest<=(rows.at(-1)?.id??0))return
+    void api<Message[]>(path+'/messages').then(page=>{
+      setRows(prev=>[...prev,...page.filter(item=>item.id>(prev.at(-1)?.id??0))])
+      if(active.current)bottom()
+    }).catch(()=>setNotice('Обновите чат'))
+  },[latest,loading,busy,pending])
+  useEffect(()=>{
+    const last=rows.at(-1)?.id
+    if(!visible||!social.unread||!last||open)return
+    const mark=()=>{
+      if(!document.hidden&&feed.current?.offsetWidth)
+        void fetch('/api/'+path+'/read/'+last,{method:'PUT'}).then(r=>{if(r.ok)void refresh()})
+    }
+    mark()
+    document.addEventListener('visibilitychange',mark)
+    return ()=>document.removeEventListener('visibilitychange',mark)
+  },[visible,social.unread,rows,open])
+  async function toggle(){
+    const enabled=!social.enabled
+    if(enabled&&social.paid&&!confirm('Каждое самостоятельное сообщение расходует средства OpenAI API. Включить для этого персонажа?'))return
+    try{
+      const response=await fetch('/api/'+path+'/initiative',{method:'PUT',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled,paid:social.paid})})
+      if(!response.ok)throw Error()
+      setNotice('')
+      await refresh()
+    }catch{setNotice('Не удалось изменить настройку')}
+  }
+  function typeText(text:string){
+    setDraft(text)
+    if(social.enabled&&Date.now()-lastPing.current>social.typing*250){
+      lastPing.current=Date.now()
+      void fetch('/api/'+path+'/typing',{method:'PUT'})
+    }
+    typing.current=Date.now()
+  }
   const providerVersion = useRef(0)
   const [provider,setProvider] = useState<Provider>()
   const demo = !!person?.suggestions.length && provider?.state === 'demo'
@@ -148,6 +211,7 @@ function Chat({id,visible,back,refresh}:ChatProps){
   async function send(item:Send){
     if(busy||loading||pending||!person||!item.text) return
     const {text,client_message_id}=item
+    typing.current=0
     setBusy(true)
     setFailure(undefined)
     setRows(prev=>prev.some(m=>m.client_message_id===client_message_id)?
@@ -206,7 +270,7 @@ function Chat({id,visible,back,refresh}:ChatProps){
           </div></>}
         <div className="composer">
           <textarea ref={input} rows={2} placeholder="Сообщение…" aria-label="Сообщение" value={draft}
-            onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{
+            onChange={e=>typeText(e.target.value)} onKeyDown={e=>{
               if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit()}
             }}/>
           <button aria-label="Отправить" disabled={!draft.trim()||tooLong||busy||loading||pending||!person||!!failure} onClick={()=>submit()}><ArrowUp/></button>
@@ -225,7 +289,13 @@ function Chat({id,visible,back,refresh}:ChatProps){
         <h3>Что повлияло на настроение</h3>
         {emotion.reasons.length?emotion.reasons.map((reason,i)=><p key={i}>{reason}</p>):<p>Пока без изменений</p>}
       </div>}
-      <Life path={path} visible={visible} busy={busy||pending} onMood={next=>setEmotion(prev=>
+      <div className="social">
+        <strong>Отношения · {social.label}</strong>
+        <label><input type="checkbox" checked={social.enabled} onChange={toggle}/> Может писать самостоятельно</label>
+        <small>Иногда начинает разговор, пока приложение открыто.{social.paid?' Расходует средства OpenAI API.':''}</small>
+        {notice&&<p role="alert">{notice}</p>}
+      </div>
+      <Life onAdvance={()=>void check()} path={path} visible={visible} busy={busy||pending} onMood={next=>setEmotion(prev=>
         prev?.immediate_reaction && prev.reasons.join()===next.reasons.join()?prev:next)}/>
       <Memories id={id} revision={rows.at(-1)?.id??0}/>
       <hr/><div className="about"><p>{person.bio}</p>

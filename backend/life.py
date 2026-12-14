@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel
 
 from config import ROOT
+from social import LEVELS
 from emotions import LIFE, apply_event
 from errors import Conflict
 
@@ -50,6 +51,7 @@ class Life:
                     sql("UPDATE game_clock SET hours=hours+? WHERE character_id=?", (step.hours,key))
                 elif sql("SELECT hours FROM time_steps WHERE character_id=? AND request_id=?",params).scalar() != step.hours:
                     raise Conflict("Этот запрос уже использован для другого шага.")
+            level = sql("SELECT level FROM social WHERE character_id=?", (key,)).scalar()
             start, hours = sql("SELECT started,hours FROM game_clock WHERE character_id=?", (key,)).one()
             game = now + timedelta(hours=hours)
             events = {r.event_id:dict(r) for r in sql(
@@ -66,7 +68,7 @@ class Life:
                 apply_event(self.db,conn,self.person,"life_event",uid,item["effect"])
                 events[uid] = row
         local = game.astimezone(self.zone)
-        return dict(zone=self.person.profile.timezone, local=local.isoformat(), activity=self.activity(local), events=list(events.values()),
+        return dict(level=level, zone=self.person.profile.timezone, local=local.isoformat(), activity=self.activity(local), events=list(events.values()),
                     complete=self.rules["events"][-1]["id"] in events)
 
 
@@ -75,6 +77,8 @@ def story_context(life):
     lines = [life["local"][:16] + " " + life["activity"],
              "Личная история " + ("завершена" if life["complete"] else "в процессе") +
              ". Факты ниже важнее исходной ситуации, примеров и памяти. Не выдумывай продолжение. Упоминай по делу."]
+    level = LEVELS[life["level"]]
+    lines.append(level[1]+". "+level[4]+" Без ревности, давления и требований внимания.")
     for row in events[-3:]:
         local = datetime.fromisoformat(row["game_at"]).astimezone(ZoneInfo(life["zone"]))
         lines.append(local.date().isoformat()+" "+row["friends"]+" · "+row["description"])

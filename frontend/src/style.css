@@ -31,7 +31,7 @@ textarea {resize:none;flex:1;min-width:0;outline:none}
 .composer button {border-radius:50%;padding:10px;color:white;background:#20594f}
 aside {width:310px;align-self:flex-start;text-align:center;padding:0 24px 16px}
 .landscape {height:140px;margin:0 -24px;background:radial-gradient(circle at 72% 31%,#fff5cd 0 22px,transparent 23px),radial-gradient(ellipse 75% 65% at 8% 107%,#285d55 99%,transparent),radial-gradient(ellipse 90% 60% at 100% 110%,#619790 99%,transparent),linear-gradient(#fac29f,#ffe4bb)}
-aside .avatar {margin:-44px auto 0;border:4px solid white;width:88px;height:88px;font-size:44px}
+aside .avatar {position:relative;z-index:1;margin:-44px auto 0;border:4px solid white;width:88px;height:88px;font-size:44px}
 aside p {color:#526762}
 aside p:last-child {text-align:left}
 hr {border:0;border-top:1px solid #e8e4de}
@@ -102,3 +102,8 @@ footer {max-height:55dvh;overflow:auto}
 .life div {display:flex;flex-wrap:wrap;gap:4px}
 .life button {padding:7px;background:#e6efe9;color:#275748;border-radius:10px;font-size:12px}
 .life summary {cursor:pointer;font-weight:600;margin:12px 0 6px}
+
+.social {font-size:13px;text-align:left;line-height:1.45}
+.social label {display:block;margin:7px 0;cursor:pointer}
+.social input {accent-color:#32635a;vertical-align:middle}
+.unread {font:600 12px system-ui;background:#32635a;color:white;border-radius:20px;padding:2px 6px;margin-left:6px}

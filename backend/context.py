@@ -33,6 +33,7 @@ class ChatContext:
     memories: list = field(default_factory=list)
     candidate_limit: int = 5
     state: dict = field(default_factory=dict)
+    initiative: str | None = None
     life: dict | None = None
     outgoing: bool = False
 

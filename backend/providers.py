@@ -28,6 +28,15 @@ class DemoProvider:
     detail = "Демо без нейросети"
 
     def generate(self, context):
+        if context.initiative:
+            prefix = "Привет! " if context.outgoing else "привет. "
+            if context.life["level"] >= 2:
+                prefix = "Слушай, " if context.outgoing else "слушай. "
+            if context.state["mood"] < 35:
+                prefix = "привет. " if not context.outgoing else "Привет. "
+            elif context.state["mood"] >= 65 and context.outgoing:
+                prefix = "Привет) " if context.life["level"] < 2 else "Слушай) "
+            return ChatResult(messages=[prefix + context.initiative])
         news = life_reply(context, normalize(context.history[-1]["content"]))
         if news:
             return ChatResult(messages=[news])
