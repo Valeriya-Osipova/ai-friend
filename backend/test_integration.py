@@ -63,14 +63,31 @@ def test_offline_restart(tmp_path, offline, monkeypatch):
 @pytest.mark.parametrize("code,reason,status", [
     (429, "insufficient_quota", "quota"), (429, "rate_limit_exceeded", "rate_limit"),
     (401, "invalid_api_key", "auth"), (404, "model_not_found", "unavailable")])
-def test_errors(tmp_path, offline, code, reason, status):
+def test_errors(tmp_path, offline, code, reason, status, caplog):
     offline.side_effect = None
     offline.return_value = httpx.Response(code, json={"error":{"code":reason,"message":"fake-only"}})
     with TestClient(create_app(tmp_path/"chat")) as client:
-        assert client.post(URL, json=payload()).status_code == 502
+        response = client.post(URL, json=payload())
+        assert response.status_code == 502
+        assert "fake-only" not in response.text and "fake-only" not in caplog.text
         assert status == client.get("/api/usage").json()[0]["status"]
         for url in (URL, "/api/provider", "/api/usage"):
             assert "fake-only" not in client.get(url).text
+
+
+def test_demo_without_credentials(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHAT_MODE", "demo")
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    with TestClient(create_app(tmp_path/"chat")) as client:
+        for key in ("sofia", "mark"):
+            url = f"/api/characters/{key}/messages"
+            for question, expected in [("Все должны вставать в шесть утра", "шесть" if key == "mark" else "свет"),
+                                       ("Что я ел вчера?", "знаю" if key == "mark" else "понятия")]:
+                assert expected in client.post(url, json=payload(question)).json()[1]["text"]
+            fact = payload("Мою собаку зовут Луна")
+            assert "демо" in client.post(url, json=fact).json()[1]["text"]
+            assert client.get(url).json()[-2]["text"] == fact["text"]
+        assert client.get("/api/usage").json() == []
 
 
 def test_sdk_context_usage(tmp_path, offline):

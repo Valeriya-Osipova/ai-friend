@@ -1,6 +1,10 @@
-# Живой собеседник · этап 2.1
+# Живой собеседник · этап 2.1.1
 
 Два независимых локальных чата с вымышленными Софией и Марком. По умолчанию работает бесплатное демо без ключа и без сетевых запросов к модели. Интернет нужен при установке зависимостей.
+
+[Аудит и проверочный маршрут](docs/project-audit.md) · [Матрица](docs/requirements/compliance-matrix.md) · [Реальные ответы и стоимость](docs/openai-evaluation.md)
+
+При существующем backend/.env режим задаётся его настройками и переменными процесса. В текущей рабочей установке включён платный OpenAI. Для бесплатной проверки установите CHAT_MODE=demo и перезапустите API. В новой копии без .env используется демо. Пример настроек ниже соответствует проверенной конфигурации, шаблон .env.example оставлен с прежними безопасными значениями по умолчанию. При повторе после таймаута возможна новая оплата запроса даже с прежним UUID.
 
 ## Windows · PowerShell
 
@@ -74,9 +78,9 @@ notepad.exe backend\.env
 ```dotenv
 CHAT_MODE=openai
 OPENAI_API_KEY=
-OPENAI_MODEL=gpt-4.1-mini
-OPENAI_TIMEOUT=25
-OPENAI_MAX_OUTPUT_TOKENS=300
+OPENAI_MODEL=gpt-5.4-mini
+OPENAI_TIMEOUT=30
+OPENAI_MAX_OUTPUT_TOKENS=600
 ```
 
 Выбирайте идентификатор модели с доступом к [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) и [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs). Таймаут задаётся в секундах для операций SDK. Лимит выходных токенов включает возможные токены рассуждения. Автоматические повторы SDK отключены.
@@ -159,3 +163,15 @@ npm.cmd install --prefix .tools playwright@1.66.0 --no-audit
 $env:NODE_PATH="$PWD\.tools\node_modules"
 node tests/dialogues.cjs
 ```
+
+
+### Локальное окружение проверки 2.1.1
+
+В этой рабочей копии Windows заблокировала модуль _socket у прежнего интерпретатора. Сервисы запущены с официальным CPython 3.12.10 и отдельным окружением. Для повторного запуска после остановки из корня проекта в PowerShell используйте команды ниже. Каталог .tools не входит в Git, в чистой копии следуйте инструкции в начале документа.
+
+```powershell
+Set-Location backend
+..\.tools\venv211\Scripts\python.exe -m uvicorn main:create_app --factory --host 127.0.0.1
+```
+
+Диагностика unchecked ожидаема сразу после перезапуска. Проверка 14 декабря выполнялась на отдельной базе. Состояние основного процесса обновится после первой ручной отправки. Отчёты старых этапов выше отражают состояние на момент тех проверок.
