@@ -8,7 +8,7 @@ type Snapshot={
   events:{event_id:string,game_at:string,description:string}[]
 }
 
-export function Life({path,visible,busy,onMood,onAdvance}:{
+export function useLife({path,visible,busy,onMood,onAdvance}:{
   onAdvance:()=>void,path:string,visible:boolean,busy:boolean,onMood:(value:Emotion)=>void
 }){
   const [data,setData]=useState<Snapshot>()
@@ -40,12 +40,13 @@ export function Life({path,visible,busy,onMood,onAdvance}:{
     const id=setInterval(()=>void update(),30000)
     return ()=>clearInterval(id)
   },[visible,busy,error,saving,path])
-  return <div className="life">
+  const controls = error?<button disabled={busy||saving} onClick={()=>update(retry.current)}>Повторить обновление</button>:
+      <div>{[1,24,168].map((hours,i)=><button key={hours} disabled={busy||saving||!data}
+        onClick={()=>update({hours,request_id:crypto.randomUUID()})}>{['+1 час','+1 день','+7 дней'][i]}</button>)}</div>
+  const panel = <div className="life">
     {data&&<><strong>Игровое время · {data.local.slice(11,16)}</strong>
       <p>{data.local.slice(0,10).split('-').reverse().join('.')} · Сейчас {data.activity}</p></>}
-    {error?<button disabled={busy||saving} onClick={()=>update(retry.current)}>Повторить обновление</button>:
-      <div>{[1,24,168].map((hours,i)=><button key={hours} disabled={busy||saving||!data}
-        onClick={()=>update({hours,request_id:crypto.randomUUID()})}>{['+1 час','+1 день','+7 дней'][i]}</button>)}</div>}
+    {controls}
     <details>
       <summary>События жизни</summary>
       <small>Вымышленная история{data?.complete?' · завершена':''}</small>
@@ -55,4 +56,5 @@ export function Life({path,visible,busy,onMood,onAdvance}:{
       </p>)}
     </details>
   </div>
+  return {data,controls,panel}
 }

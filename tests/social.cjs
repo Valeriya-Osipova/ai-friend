@@ -48,25 +48,24 @@ async function run(browser,width){
   })
   await page.goto('http://127.0.0.1:5173')
   const chat=page.locator('.conversation')
-  const input=chat.locator('textarea').first()
+  const input=chat.locator('.composer textarea').first()
   const profile=chat.locator('aside')
   const mem=profile.locator('.memories')
   const mobile=width===390
   const get=async path=>(await fetch(origin+'/api/characters/sofia/'+path)).json()
   async function select(name,first=false){
-    if(mobile&&!first)await chat.locator('.back').click()
-    await page.locator('nav button b').getByText(name,{exact:true}).or(page.locator('nav b').filter({hasText:name})).first().click()
-    await chat.locator('header b:visible').filter({hasText:name}).waitFor()
-    await chat.locator('.mode').filter({hasText:'Демо'}).waitFor()
+    await page.locator('nav button').filter({hasText:name}).click()
+    await chat.locator('.intro h1').filter({hasText:name}).waitFor()
+    await chat.locator('.mode').filter({hasText:'Демо'}).waitFor({state:'attached'})
     await chat.locator('p:has-text("Загрузка…")').first().waitFor({state:'hidden'})
   }
   async function show(){
-    if(mobile)await chat.locator('header .mobile:not(.back)').click()
+    await chat.locator('.menu').click()
     const toggle=mem.locator('.open-memory')
     if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click()
   }
   async function close(){
-    if(mobile)await profile.locator('button.mobile').click()
+    await profile.locator('.close').click()
   }
   async function send(text){
     const messages=chat.locator('article.assistant')
@@ -79,7 +78,7 @@ async function run(browser,width){
   await select('София',true)
   for(const name of ['София','Марк']){
     if(name==='Марк')await select(name)
-    if(mobile)await chat.locator('header .mobile:not(.back)').click()
+    await chat.locator('.menu').click()
     const avatar=profile.locator('.avatar')
     await avatar.waitFor()
     assert(await avatar.evaluate(el=>{
@@ -90,12 +89,12 @@ async function run(browser,width){
   }
   await select('София')
   for(const word of ['музыка','гитара','путешествия','книги'])await send('Мне интересны '+word)
-  if(mobile)await chat.locator('header .mobile:not(.back)').click()
+  await chat.locator('.menu').click()
   await profile.locator('.social input').click()
   await profile.locator('.social input:checked').waitFor()
   await profile.getByText('+1 день').click()
   await chat.locator('article.assistant').filter({hasText:'Анной'}).waitFor()
-  if(mobile){
+  {
     assert.equal(await page.locator('nav .unread').count(),1)
     await close()
   }
@@ -103,9 +102,10 @@ async function run(browser,width){
   await chat.locator('article.assistant').filter({hasText:'Анной'}).waitFor()
   assert.equal(await chat.locator('article.assistant').filter({hasText:'Анной'}).count(),1)
   await send('Очень интересно')
-  if(mobile)await chat.locator('header .mobile:not(.back)').click()
+  await chat.locator('.menu').click()
   await profile.getByText(/Отношения · Знакомые/).waitFor()
   console.log(width,'ok')
+  await page.waitForLoadState('networkidle')
   await page.close()
   await stop()
 }

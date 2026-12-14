@@ -24,19 +24,18 @@ async function check(browser,width){
   })
   await page.goto('http://127.0.0.1:5173')
   const chat=page.locator('.conversation')
-  const input=chat.locator('textarea')
+  const input=chat.locator('.composer textarea')
   async function select(name,first=false){
-    if(mobile&&!first) await chat.locator('.back').click()
     await page.locator('nav button').filter({hasText:name}).click()
-    await chat.locator('.mode').filter({hasText:'Демо'}).waitFor()
-    await chat.locator('header b:visible').filter({hasText:name}).waitFor()
+    await chat.locator('.mode').filter({hasText:'Демо'}).waitFor({state:'attached'})
+    await chat.locator('.intro h1').filter({hasText:name}).waitFor()
   }
   await select('София',true)
-  if(mobile){
-    await chat.locator('header .mobile:not(.back)').click()
+  {
+    await chat.locator('.menu').click()
     await chat.locator('aside.show').waitFor()
     await chat.getByRole('button', { name: 'Закрыть', exact: true }).click()
-  } else assert(await chat.locator('aside').isVisible())
+  }
   await input.fill('В субботу играла в футбол, мы выиграли!')
   await input.press('Enter')
   await chat.locator('[role=status]').waitFor()
@@ -44,7 +43,7 @@ async function check(browser,width){
   await select('Марк')
   assert.equal(await input.inputValue(),'')
   const count=await chat.locator('article').count()
-  await chat.getByText('Все реплики').click()
+  await chat.getByRole('button',{name:'Готовые реплики'}).click()
   await chat.getByText('Чем ты увлекаешься?',{exact:true}).last().click()
   await input.press('Enter')
   await chat.getByText('Повторить').waitFor()
@@ -65,7 +64,7 @@ async function check(browser,width){
   await input.press('Enter')
   await chat.locator('article').nth(count+5).waitFor()
   const checkParts=async()=>{
-    const bubbles=await chat.locator('article.assistant').allTextContents()
+    const bubbles=await chat.locator('article.assistant').evaluateAll(items=>items.map(el=>el.firstChild.textContent))
     assert.deepEqual(bubbles.slice(-3).map(s=>s.split('Марк ·')[0].trim()),
       ['думаю да','а ты давно ищешь?','мне тоже скоро придётся, пока вообще не представляю как'])
     assert.equal(await chat.locator('article').count(),count+6)
@@ -73,18 +72,19 @@ async function check(browser,width){
   await checkParts()
   await input.fill('черновик Марка')
   await page.reload()
-  await chat.locator('header b:visible').filter({hasText:'Марк'}).waitFor()
+  await chat.locator('.intro h1').filter({hasText:'Марк'}).waitFor()
   assert.equal(await input.inputValue(),'черновик Марка')
   await checkParts()
   await input.press('Shift+Enter')
   assert((await input.inputValue()).includes('\n'))
   await input.fill('я'.repeat(4001))
-  assert(await chat.locator('.composer button').isDisabled())
+  assert(await chat.getByRole('button',{name:'Отправить'}).isDisabled())
   await input.fill('я'.repeat(4000))
   await input.press('Enter')
   await chat.locator('article').nth(count+7).waitFor()
   assert(await page.evaluate(()=>[document.documentElement,document.querySelector('.conversation .feed')].every(e=>e.scrollWidth<=e.clientWidth)))
   console.log(width,'ok')
+  await page.waitForLoadState('networkidle')
   await page.close()
 }
 

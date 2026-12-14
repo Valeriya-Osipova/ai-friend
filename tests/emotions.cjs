@@ -46,25 +46,24 @@ async function run(browser,width){
   })
   await page.goto('http://127.0.0.1:5173')
   const chat=page.locator('.conversation')
-  const input=chat.locator('textarea').first()
+  const input=chat.locator('.composer textarea').first()
   const profile=chat.locator('aside')
   const mem=profile.locator('.memories')
   const mobile=width===390
   const get=async path=>(await fetch(origin+'/api/characters/sofia/'+path)).json()
   async function select(name,first=false){
-    if(mobile&&!first)await chat.locator('.back').click()
-    await page.locator('nav button b').getByText(name,{exact:true}).or(page.locator('nav b').filter({hasText:name})).first().click()
-    await chat.locator('header b:visible').filter({hasText:name}).waitFor()
-    await chat.locator('.mode').filter({hasText:'Демо'}).waitFor()
+    await page.locator('nav button').filter({hasText:name}).click()
+    await chat.locator('.intro h1').filter({hasText:name}).waitFor()
+    await chat.locator('.mode').filter({hasText:'Демо'}).waitFor({state:'attached'})
     await chat.locator('p:has-text("Загрузка…")').first().waitFor({state:'hidden'})
   }
   async function show(){
-    if(mobile)await chat.locator('header .mobile:not(.back)').click()
+    await chat.locator('.menu').click()
     const toggle=mem.locator('.open-memory')
     if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click()
   }
   async function close(){
-    if(mobile)await profile.locator('button.mobile').click()
+    await profile.locator('.close').click()
   }
   async function send(text){
     const messages=chat.locator('article.assistant')
@@ -78,18 +77,19 @@ async function run(browser,width){
   await send('Расскажи про свои увлечения')
   await send('У тебя обязательно получится записать альбом')
   await send('Ты очень талантливый')
-  const reaction=chat.locator('header .mood:visible')
+  const reaction=chat.locator('.facts .mood:visible')
   assert.equal(await reaction.getAttribute('data-emotion'),'embarrassed')
-  await page.screenshot({path:'docs/screenshots/emotions-'+width+'.png'})
+  await page.screenshot({path:'.tools/emotions-'+width+'.png'})
   await select('София')
   assert.equal(await reaction.getAttribute('data-emotion'),'happy')
   await send('Ты идиот')
   assert.equal(await reaction.getAttribute('data-emotion'),'angry')
-  await chat.locator('header .mood:visible:not([data-emotion=angry])').waitFor({timeout:9000})
+  await chat.locator('.facts .mood:visible:not([data-emotion=angry])').waitFor({timeout:9000})
   await send('Извини, я был неправ')
-  if(mobile)await chat.locator('header .mobile:not(.back)').click()
-  await page.screenshot({path:'docs/screenshots/profile-'+width+'.png'})
+  await chat.locator('.menu').click()
+  await page.screenshot({path:'.tools/profile-'+width+'.png'})
   console.log(width,'ok')
+  await page.waitForLoadState('networkidle')
   await page.close()
   await stop()
 }

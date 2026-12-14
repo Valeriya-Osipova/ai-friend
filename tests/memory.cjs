@@ -46,25 +46,24 @@ async function run(browser,width){
   })
   await page.goto('http://127.0.0.1:5173')
   const chat=page.locator('.conversation')
-  const input=chat.locator('textarea').first()
+  const input=chat.locator('.composer textarea').first()
   const profile=chat.locator('aside')
   const mem=profile.locator('.memories')
   const mobile=width===390
   const get=async path=>(await fetch(origin+'/api/characters/sofia/'+path)).json()
   async function select(name,first=false){
-    if(mobile&&!first)await chat.locator('.back').click()
-    await page.locator('nav button b').getByText(name,{exact:true}).or(page.locator('nav b').filter({hasText:name})).first().click()
-    await chat.locator('header b:visible').filter({hasText:name}).waitFor()
-    await chat.locator('.mode').filter({hasText:'Демо'}).waitFor()
+    await page.locator('nav button').filter({hasText:name}).click()
+    await chat.locator('.intro h1').filter({hasText:name}).waitFor()
+    await chat.locator('.mode').filter({hasText:'Демо'}).waitFor({state:'attached'})
     await chat.locator('p:has-text("Загрузка…")').first().waitFor({state:'hidden'})
   }
   async function show(){
-    if(mobile)await chat.locator('header .mobile:not(.back)').click()
+    await chat.locator('.menu').click()
     const toggle=mem.locator('.open-memory')
     if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click()
   }
   async function close(){
-    if(mobile)await profile.locator('button.mobile').click()
+    await profile.locator('.close').click()
   }
   async function send(text){
     const messages=chat.locator('article.assistant')
@@ -126,6 +125,7 @@ async function run(browser,width){
   assert.deepEqual(await get('messages'),before)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   console.log(width,'11–17 ok, preserved',before.length)
+  await page.waitForLoadState('networkidle')
   await page.close()
   await stop()
 }

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUp, ArrowLeft, Camera, ChevronDown, MapPin, X } from 'lucide-react'
+import { SendHorizontal, Ellipsis, Sparkles, MapPin, X, Settings, Clock3, Users, Smile, Guitar, Camera, Paperclip } from 'lucide-react'
 import './style.css'
 import { Memories } from './Memories'
 
@@ -14,7 +14,8 @@ const labels = {
   connection_error: 'OpenAI · ошибка связи'
 }
 
-import { Life } from "./Life"
+import {Scene} from './Scene'
+import { useLife } from "./Life"
 import { Communication, Rating, useAdaptation } from './Adaptation'
 
 export type Emotion = {
@@ -24,17 +25,36 @@ export type Emotion = {
 
 function Mood({value}:{value:Emotion}){
   const emotion=value.immediate_reaction || value.current_emotion
-  const icons:Record<string,string>={happy:'☀',excited:'✦',sad:'☂',neutral:'◯',tired:'☾',anxious:'≈',angry:'ϟ',embarrassed:'❀'}
   return <small className="mood" data-emotion={emotion} aria-live="polite">
-    <span aria-hidden>{icons[emotion]}</span> {value.reaction_label || value.mood_label}
+    <Smile size={17}/> {value.reaction_label || value.mood_label}
   </small>
 }
 
 function Avatar({person}:{person:{name:string,id:string}}){
-  return <span aria-hidden className={'avatar '+person.id}>{person.name[0]}</span>
+  return <img alt="" className={'avatar '+person.id} src={'/characters/'+person.id+'/avatar.png'}/>
+}
+
+function dateLabel(date:string){
+  const local=(d:Date)=>d.toLocaleDateString('ru')
+  const yesterday=new Date()
+  yesterday.setDate(yesterday.getDate()-1)
+  const day=local(new Date(date))
+  return day===local(new Date())?'Сегодня':day===local(yesterday)?'Вчера':day
 }
 
 function App(){
+  const [preferences,showPreferences]=useState(0)
+  useEffect(()=>{
+    const viewport=window.visualViewport
+    const resize=()=>{
+      const height=viewport?.height??innerHeight
+      document.documentElement.style.setProperty('--viewport',height+'px')
+      document.documentElement.classList.toggle('keyboard',innerHeight-height>120)
+    }
+    resize()
+    viewport?.addEventListener('resize',resize)
+    return ()=>viewport?.removeEventListener('resize',resize)
+  },[])
   const [chats,setChats] = useState<Conversation[]>([])
   const [active,setActive] = useState(()=>localStorage.getItem('activeChat') || '')
   const [failed,setFailed] = useState(false)
@@ -57,24 +77,25 @@ function App(){
   const selected=active || chats[0]?.id
   return <main className={active?'opened':'listing'}>
     <nav aria-label="Диалоги">
-      <h2>Диалоги</h2>
+      <div className="brand"><svg viewBox="0 0 32 32" width="32" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M16 1 Q19 13 31 16 Q19 19 16 31 Q13 19 1 16 Q13 13 16 1 M16 12 L20 16 16 20 12 16Z"/></svg>Рядом</div>
       {failed&&<button onClick={refresh}>Обновить список</button>}
-      {chats.map(c=><button key={c.id} aria-current={selected===c.id} onClick={()=>select(c.id)}>
+      {chats.map(c=><button key={c.id} aria-label={c.name+(c.social.unread?', непрочитанных '+c.social.unread:'')} aria-current={selected===c.id} onClick={()=>select(c.id)}>
         <Avatar person={c}/>
         <span className="preview"><b>{c.name}</b>{c.social.unread>0&&<em className="unread" aria-label="Непрочитанные">{c.social.unread}</em>}
           <small>{c.last?(c.last.author==='user'?'Вы · ':'')+c.last.text:'Начать разговор'}</small>
         </span>
         {c.last&&<time>{new Date(c.last.created_at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</time>}
       </button>)}
+      <button className="gear" title="Настройки общения" aria-label="Настройки общения" disabled={!selected} onClick={()=>showPreferences(n=>n+1)}><Settings/></button>
     </nav>
     {chats.map(c=><Chat social={c.social} latest={c.last?.id} key={c.id} id={c.id} visible={selected===c.id}
-      back={()=>select('')} refresh={refresh}/>)}
+      preferences={preferences} refresh={refresh}/>)}
   </main>
 }
 
-type ChatProps={social:Social,latest?:number,id:string,visible:boolean,back:()=>void,refresh:()=>Promise<void>}
+type ChatProps={social:Social,latest?:number,id:string,visible:boolean,preferences:number,refresh:()=>Promise<void>}
 
-function Chat({id,social,latest,visible,back,refresh}:ChatProps){
+function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
   const path='characters/'+id
   const [emotion,setEmotion]=useState<Emotion>()
   const active=useRef(visible)
@@ -234,27 +255,62 @@ function Chat({id,social,latest,visible,back,refresh}:ChatProps){
     setDraft('')
     void send({text:text.trim(),client_message_id:crypto.randomUUID()})
   }
+  const life=useLife({path,visible,busy:busy||pending,onAdvance:()=>void check(),onMood:next=>setEmotion(prev=>
+    prev?.immediate_reaction && prev.reasons.join()===next.reasons.join()?prev:next)})
+  const profile=useRef<HTMLElement>(null)
+  const menu=useRef<HTMLButtonElement>(null)
+  const clock=useRef<HTMLDetailsElement>(null)
+  useEffect(()=>{
+    if(visible&&preferences){
+      setOpen(true)
+      requestAnimationFrame(()=>{
+        const panel=profile.current?.querySelector('details')
+        if(panel){panel.open=true;panel.querySelector('summary')?.focus()}
+      })
+    }
+  },[preferences])
+  useEffect(()=>{
+    if(open)profile.current?.querySelector('button')?.focus()
+    if(!visible){setExpanded(false);clock.current?.removeAttribute('open')}
+  },[open,visible])
+  function closeProfile(){setOpen(false);menu.current?.focus()}
   const avatar=person&&<Avatar person={person}/>
-  const identity=<>{avatar}<span><b>{person?.name||'…'}</b>{emotion&&<Mood value={emotion}/>}</span></>
   const tooLong=Array.from(draft).length>4000
-  return <div className={visible?"conversation":"hidden"} onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}}>
+  return <div className={visible?"conversation":"hidden"} onKeyDown={e=>{if(e.key==='Escape'){if(open)closeProfile();setExpanded(false);clock.current?.removeAttribute('open')}}}>
+    <div className="scene" onClick={e=>{if(!clock.current?.contains(e.target as Node))clock.current?.removeAttribute('open')}}>
+      {visible&&<Scene id={id} emotion={emotion}/>}
+      {person&&<>
+        <div className="intro"><h1>{person.name} {person.surname}</h1><span><Sparkles size={14}/> AI-персонаж</span></div>
+        <div className="facts">
+          <details ref={clock} className="clock">
+            <summary title="Игровое время и перемотка"><MapPin size={18}/>{person.city} · {life.data?.local.slice(11,16)??'…'}<Clock3 size={20}/></summary>
+            <div className="steps">Игровое время {life.data?.local.slice(0,10).split('-').reverse().join('.')}{life.controls}</div>
+          </details>
+          {emotion&&<Mood value={emotion}/>}
+          {life.data&&<span>{id==='mark'?<Guitar size={17}/>:<Camera size={17}/>}<span className="activity">{life.data.activity}</span></span>}
+          <span><Users size={18}/>{social.label}</span>
+        </div>
+      </>}
+    </div>
     <section>
-      <header>
-        <button className="mobile back" aria-label="К диалогам" onClick={()=>{setOpen(false);back()}}><ArrowLeft size={20}/></button>
-        <div className="desktop">{identity}</div>
-        <button className="mobile" onClick={()=>setOpen(!open)} aria-expanded={open}>{identity}<ChevronDown size={16}/></button>
-        {person&&<span className="mode" title={provider?.detail}>{provider?labels[provider.state]:'Нет данных'}</span>}
+      <header inert={open}>
+        {avatar}<h2>Переписка</h2>
+        <button ref={menu} className="menu" aria-label="Профиль" aria-expanded={open} onClick={()=>setOpen(true)} disabled={!person}><Ellipsis size={29}/></button>
       </header>
-      <div className="feed" ref={feed} role="log">
+      <div className="feed" inert={open} ref={feed} role="log">
         {more&&<button disabled={busy||loading||!!failure} onClick={()=>load(rows[0].id)}>Ранее</button>}
         {!rows.length&&person&&<div className="empty">
           <Camera size={36} strokeWidth={1.5}/>
           <h1>Привет, я {person.name}!</h1>
           <p>{person.job} · {person.city}<br/>{demo?'Выбери реплику ниже, чтобы начать.':'О чём поболтаем?'}</p>
         </div>}
-        {rows.map(m=>{
+        {rows.map((m,i)=>{
           const parts=m.author==='assistant' && m.parts?.length ? m.parts : [m.text]
-          return parts.map((part,index)=><article key={m.id+':'+index} className={m.author}>
+          return <Fragment key={m.id}>
+          {(!i||dateLabel(rows[i-1].created_at)!==dateLabel(m.created_at))&&<div className="day">{dateLabel(m.created_at)}</div>}
+          {parts.map((part,index)=><div className={'line '+m.author} key={index}>
+          {m.author==='assistant'&&avatar}
+          <article className={m.author} title={new Date(m.created_at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}>
           {part}
           {m.news&&index===parts.length-1&&<div className="news">
             <strong>Реальная новость{m.news.archive?' · Архив':m.news.stale?' · Из кэша':''}</strong>
@@ -266,36 +322,34 @@ function Chat({id,social,latest,visible,back,refresh}:ChatProps){
               text:'Что ты думаешь об этой публикации?',news_id:m.news!.id,client_message_id:crypto.randomUUID()
             })}>Обсудить</button>
           </div>}
-          <small>{m.author==='user'?'Вы':person?.name} · {new Date(m.created_at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</small>
           {m.author==='assistant'&&index===parts.length-1&&<Rating settings={settings} id={m.id} disabled={busy||pending}/>}
           {m.error&&<div role="alert">{m.error} <button disabled={busy||loading||pending||!!failure} onClick={()=>send(m)}>Повторить</button></div>}
-        </article>)
+        </article></div>)}
+        </Fragment>
         })}
         {loading&&<p>Загрузка…</p>}
         {(busy||pending)&&<p role="status">{person?.name} печатает…</p>}
       </div>
-      <footer>
+      <footer inert={open}>
         {failure&&<div role="alert">{failure.message} <button onClick={()=>failure.retry?send(failure.retry):load()}>Повторить</button></div>}
-        {demo&&<><small>Демо · готовые реплики и память. Например, «Мою собаку зовут Луна», «Как зовут мою собаку?»</small>
-          <div className={expanded?"chips expanded":"chips"}>{person?.suggestions.slice(0,expanded?undefined:3).map(q=><button key={q} disabled={busy||loading||pending||!!failure}
-            onClick={()=>{setDraft(q);input.current?.focus()}}>{q}</button>)}
-            <button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Свернуть':'Все реплики'}</button>
-          </div></>}
+        {demo&&expanded&&<div className="chips">{person?.suggestions.map(q=><button key={q} disabled={busy||loading||pending||!!failure}
+          onClick={()=>{setDraft(q);setExpanded(false);input.current?.focus()}}>{q}</button>)}</div>}
         <div className="composer">
-          <textarea ref={input} rows={2} placeholder="Сообщение…" aria-label="Сообщение" value={draft}
+          {demo&&<button aria-label="Готовые реплики" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Paperclip/></button>}
+          <textarea ref={input} rows={1} placeholder="Написать сообщение…" aria-label="Сообщение" value={draft}
             onChange={e=>typeText(e.target.value)} onKeyDown={e=>{
               if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit()}
             }}/>
-          <button aria-label="Отправить" disabled={!draft.trim()||tooLong||busy||loading||pending||!person||!!failure} onClick={()=>submit()}><ArrowUp/></button>
+          <button aria-label="Отправить" disabled={!draft.trim()||tooLong||busy||loading||pending||!person||!!failure} onClick={()=>submit()}><SendHorizontal fill="currentColor"/></button>
         </div>
         {tooLong&&<small>Максимум 4000 символов</small>}
       </footer>
-    </section>
-    {person&&<aside className={open?'show':''}>
-      <div className="landscape"><button className="mobile" aria-label="Закрыть" onClick={()=>setOpen(false)}><X/></button></div>
+    {person&&<aside ref={profile} className={open?'show':''} aria-label="Профиль персонажа">
+      <button className="close" aria-label="Закрыть" onClick={closeProfile}><X/></button>
       {avatar}
       <h2>{person.name} {person.surname}, {person.age}</h2>
       <span>{person.job} · AI-персонаж</span>
+      <div className="mode" title={provider?.detail}>{provider?labels[provider.state]:'Нет данных'}</div>
       <p><MapPin size={16}/> {person.city}, {person.country}</p>
       {emotion&&<div className="mood-details">
         <Mood value={{...emotion,immediate_reaction:null,reaction_label:null}}/>
@@ -309,13 +363,13 @@ function Chat({id,social,latest,visible,back,refresh}:ChatProps){
         <small>Иногда начинает разговор, пока приложение открыто.{social.paid?' Расходует средства OpenAI API.':''}</small>
         {notice&&<p role="alert">{notice}</p>}
       </div>
-      <Life onAdvance={()=>void check()} path={path} visible={visible} busy={busy||pending} onMood={next=>setEmotion(prev=>
-        prev?.immediate_reaction && prev.reasons.join()===next.reasons.join()?prev:next)}/>
+      {life.panel}
       <Memories id={id} revision={rows.at(-1)?.id??0}/>
       <hr/><div className="about"><p>{person.bio}</p>
         <h3>Интересы</h3><p>{person.interests.join(' · ')}</p>
         <h3>Характер</h3><p>{person.traits.join(' · ')}</p></div>
     </aside>}
+    </section>
   </div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
