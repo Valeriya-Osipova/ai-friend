@@ -71,14 +71,14 @@ class Database:
                                                created_at=now(), status="pending"))
             return self._pair(conn, key, uid)
 
-    def finish(self, user, reply, error, attempt):
+    def finish(self, user, parts, error, attempt):
         m = self.messages
         with self.engine.begin() as conn:
             conn.execute(m.update().where(m.c.id == user.id).values(
                 status="failed" if error else "sent", error=error))
             if not error:
                 conn.execute(m.insert().values(character_id=user.character_id, client_message_id=user.client_message_id,
-                    author="assistant", text=reply, created_at=now(), status="sent"))
+                    author="assistant", text="\n".join(parts), parts=parts, created_at=now(), status="sent"))
             if attempt:
                 conn.execute(self.requests.insert().values(message_id=user.id, **attempt))
             return self._pair(conn, user.character_id, user.client_message_id)

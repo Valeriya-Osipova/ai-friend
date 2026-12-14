@@ -28,8 +28,8 @@ class DemoProvider:
         examples = context.examples
         for question, reply in examples.items():
             if normalize(question) == normalize(context.history[-1]["content"]):
-                return ChatResult(reply=reply)
-        return ChatResult(reply=f"В демо я отвечаю только на готовые реплики. Попробуй «{next(iter(examples))}»")
+                return ChatResult(messages=reply)
+        return ChatResult(messages=[f"В демо я отвечаю только на готовые реплики. Попробуй «{next(iter(examples))}»"])
 
 
 class OpenAIProvider:

@@ -1,3 +1,5 @@
+import logging
+import re
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -11,13 +13,40 @@ class Send(BaseModel):
 
 class ChatResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    reply: str
+    messages: list[str] = Field(min_length=1, max_length=3)
 
-    @field_validator("reply")
+    @field_validator("messages")
     @classmethod
-    def validate_reply(cls, value):
-        if not 1 <= len(value.strip()) <= 4000:
+    def validate_messages(cls, values):
+        parts = [value.strip() for value in values]
+        if not all(parts) or len("\n".join(parts)) > 4000:
             raise ValueError("Некорректный ответ")
-        return value.strip()
+        return parts
 
 
+# Leave quoted material, links, numeric ranges and ambiguous syntax intact.
+_PROTECTED = re.compile(
+    r"""(?:\b[\w+.-]+://|www\.)\S+|\b[\w.-]+\.[a-zA-Z]{2,}/\S*|«[^»]*»|„[^“]*“|“[^”]*”|"[^"]*"|'[^']*'"""
+    r"|(?m:^[ \t]*>[^\n]*)"
+)
+_DASH = re.compile(r"[—–]|-{2,}")
+_REACTION = re.compile(
+    r"(?im)^(ахах|ого|ооо|блин|да|нет|ой|эх|ну|слушай|кстати|привет)[ \t]+(?:[—–]|-{2,})[ \t]+(?=[а-яё])"
+)
+
+
+def clean_punctuation(text: str) -> str:
+    if not _DASH.search(text):
+        return text
+    result = []
+    start = 0
+    for match in _PROTECTED.finditer(text):
+        result.append(_REACTION.sub(r"\1, ", text[start:match.start()]))
+        result.append(match.group())
+        start = match.end()
+    result.append(_REACTION.sub(r"\1, ", text[start:]))
+    cleaned = "".join(result)
+    if _DASH.search(_PROTECTED.sub("", cleaned)):
+        # A blind substitution can reverse meaning. Never log the message.
+        logging.getLogger(__name__).debug("Сохранена неоднозначная пунктуация ответа")
+    return cleaned

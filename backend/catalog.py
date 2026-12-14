@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
 
 from config import ROOT
+from schemas import ChatResult
 
 Score = Annotated[int, Field(ge=0, le=100)]
 Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
@@ -98,7 +99,12 @@ class Character(Record):
     temperament: Temperament
     initial_state: State
     relationships: list[Relationship] = Field(min_length=3)
-    dialogues: dict[Identifier, str] = Field(min_length=12)
+    dialogues: dict[Identifier, list[str]] = Field(min_length=12)
+
+    @field_validator("dialogues")
+    @classmethod
+    def validate_examples(cls, data):
+        return {key: ChatResult(messages=value).messages for key, value in data.items()}
 
     @model_validator(mode="after")
     def references(self):

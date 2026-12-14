@@ -38,7 +38,7 @@ def test_parallel(tmp_path):
     def generate(ctx):
         started.set()
         release.wait(5)
-        return ChatResult(reply="Да")
+        return ChatResult(messages=["Да"])
     data = payload()
     with TestClient(create_app(tmp_path/"x", Obj(generate=generate))) as client, ThreadPoolExecutor() as pool:
         future = pool.submit(client.post, URL, json=data)
@@ -62,14 +62,14 @@ def test_adapter(tmp_path, monkeypatch, error, reason):
     elif error == "timeout":
         parse.side_effect = openai.APITimeoutError(request=request)
     else:
-        parse.return_value = Obj(output=[Obj(type="message", content=[Obj(type=error)])], output_parsed={"reply": 5})
+        parse.return_value = Obj(output=[Obj(type="message", content=[Obj(type=error)])], output_parsed={"messages": [""]})
     with TestClient(create_app(tmp_path/"x", provider)) as client:
         data = payload()
         response = client.post(URL, json=data)
         assert response.status_code == 502 and reason in response.json()["detail"]
         assert client.get(URL).json()[0]["status"] == "failed"
         parse.side_effect = None
-        parse.return_value = Obj(output=[], output_parsed=ChatResult(reply="Да"))
+        parse.return_value = Obj(output=[], output_parsed=ChatResult(messages=["Да"]))
         assert len(client.post(URL, json=data).json()) == len(client.get(URL).json()) == 2
         for i in range(7):
             client.post(URL, json=payload(str(i)))

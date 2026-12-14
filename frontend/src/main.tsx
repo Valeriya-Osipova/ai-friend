@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUp, ArrowLeft, Camera, ChevronDown, MapPin, X } from 'lucide-react'
 import './style.css'
@@ -158,11 +158,14 @@ function Chat({id,visible,back,refresh}:ChatProps){
           <h1>Привет, я {person.name}!</h1>
           <p>{person.job} · {person.city}<br/>{demo?'Выбери реплику ниже, чтобы начать.':'О чём поболтаем?'}</p>
         </div>}
-        {rows.map(m=><article key={m.id} className={m.author}>
-          {m.text}
+        {rows.map(m=>{
+          const parts=m.author==='assistant' && m.parts?.length ? m.parts : [m.text]
+          return parts.map((part,index)=><article key={m.id+':'+index} className={m.author}>
+          {part}
           <small>{m.author==='user'?'Вы':person?.name} · {new Date(m.created_at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</small>
           {m.error&&<div role="alert">{m.error} <button disabled={busy||loading||pending||!!failure} onClick={()=>send(m)}>Повторить</button></div>}
-        </article>)}
+        </article>)
+        })}
         {loading&&<p>Загрузка…</p>}
         {(busy||pending)&&<p role="status">{person?.name} печатает…</p>}
       </div>

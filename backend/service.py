@@ -4,7 +4,7 @@ from context import build_context
 from database import Database
 from errors import Conflict, Failure
 from providers import ChatProvider
-from schemas import ChatResult, Send
+from schemas import ChatResult, Send, clean_punctuation
 
 
 class MessageService:
@@ -31,14 +31,15 @@ class MessageService:
         previous = self.db.history(user.character_id, before=user.id, limit=11)
         context = build_context(self.person, self.scenarios, self.db.state(user.character_id),
                                 previous, user.text, self.budget)
-        reply = error = None
+        parts = error = None
         try:
-            reply = ChatResult.model_validate(self.provider.generate(context)).reply
+            result = ChatResult.model_validate(self.provider.generate(context))
+            parts = [clean_punctuation(part) for part in result.messages]
         except Failure as exc:
             error = str(exc)
         except Exception:
             error = "Не удалось получить ответ."
-        rows = self.db.finish(user, reply, error, context.attempt)
+        rows = self.db.finish(user, parts, error, context.attempt)
         if error:
             raise Failure(error)
         return rows

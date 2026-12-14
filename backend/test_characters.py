@@ -96,10 +96,12 @@ def test_migration(tmp_path):
         cfg.attributes["connection"] = conn
         command.upgrade(cfg,"002")
         conn.exec_driver_sql("INSERT INTO messages VALUES (17,'user','Марк ищет зал','old','sent','abc',NULL)")
+        conn.exec_driver_sql("INSERT INTO messages VALUES (18,'assistant','Старый ответ','old','sent','abc',NULL)")
         conn.exec_driver_sql("INSERT INTO ai_requests VALUES (2,17,'openai','test','old','success',10,1,2,3)")
     engine.dispose()
     with TestClient(create_app(path,DemoProvider())) as api:
-        old, = api.get(S+POST).json()
+        old, answer = api.get(S+POST).json()
+        assert answer["parts"] is None and answer["text"] == "Старый ответ"
         assert old["id"] == 17 and old["text"] == "Марк ищет зал"
         assert api.get(M+POST).json() == []
         assert api.get("/api/usage?character_id=mark").json() == []
@@ -151,5 +153,5 @@ def test_prompt():
         assert len(context.instructions)+len(current) <= 8000
         context = build_context(person,scenarios,state,[],"О чём ты мечтаешь?",12000)
         assert person.profile.dream in context.instructions
-        assert person.dialogues["dream"] in context.instructions
+        assert person.dialogues["dream"][0] in context.instructions
         assert person.profile.childhood not in context.instructions

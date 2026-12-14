@@ -81,7 +81,7 @@ def test_demo_without_credentials(tmp_path, monkeypatch):
     with TestClient(create_app(tmp_path/"chat")) as client:
         for key in ("sofia", "mark"):
             url = f"/api/characters/{key}/messages"
-            for question, expected in [("Все должны вставать в шесть утра", "шесть" if key == "mark" else "свет"),
+            for question, expected in [("Все должны вставать в шесть утра", "шесть"),
                                        ("Что я ел вчера?", "знаю" if key == "mark" else "понятия")]:
                 assert expected in client.post(url, json=payload(question)).json()[1]["text"]
             fact = payload("Мою собаку зовут Луна")
@@ -90,26 +90,32 @@ def test_demo_without_credentials(tmp_path, monkeypatch):
         assert client.get("/api/usage").json() == []
 
 
-def test_sdk_context_usage(tmp_path, offline):
+@pytest.mark.parametrize("parts", [["Да"], ["да", "вроде"], ["ну", "не знаю", "а ты?"]])
+def test_sdk_context_usage(tmp_path, offline, parts):
     path = tmp_path/"chat"
     offline.side_effect = lambda request: httpx.Response(200, json={
         "id":"resp_1", "object":"response", "model":"test-model", "status":"completed",
         "output":[{"type":"message","role":"assistant","status":"completed",
-                   "content":[{"type":"output_text","text":'{"reply":"Да"}',"annotations":[]}]}],
+                   "content":[{"type":"output_text","text":json.dumps({"messages":parts}),"annotations":[]}]}],
         "usage":{"input_tokens":8,"output_tokens":4,"total_tokens":12}
     })
     with TestClient(create_app(path)) as client:
         data = payload("уникальная строка")
         for item in (payload("раньше"), data, data):
-            assert client.post(URL, json=item).status_code == 200
+            result = client.post(URL, json=item)
+            assert result.status_code == 200
+            assert result.json()[1]["parts"] == parts
         assert offline.call_count == 2 and state(client) == "connected"
         req = offline.call_args.args[0]
         body = json.loads(req.content)
         assert req.extensions["timeout"]["read"] == 7
         assert body["max_output_tokens"] == 123 and body["store"] is False
         assert body["text"]["format"]["type"] == "json_schema"
+        schema = body["text"]["format"]["schema"]
+        assert schema["required"] == ["messages"]
+        assert schema["properties"]["messages"]["maxItems"] == 3
         assert data["text"] not in body["instructions"] and "София" in body["instructions"]
-        assert [x["content"] for x in body["input"]] == ["раньше", "Да", data["text"]]
+        assert [x["content"] for x in body["input"]] == ["раньше", "\n".join(parts), data["text"]]
         stats, = client.get("/api/usage").json()
         assert stats["requests"] == 2 and stats["model"] == "test-model"
         assert [stats[x+"_tokens"] for x in ("input","output","total")] == [16,8,24]
