@@ -10,6 +10,7 @@ class Send(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     text: str = Field(min_length=1, max_length=4000)
     client_message_id: UUID
+    news_id: int | None = Field(default=None, gt=0)
 
 
 Subject = Literal["user", "character", "shared", "third_party"]
@@ -55,6 +56,8 @@ class ChatResult(BaseModel):
             return Signal.model_validate(value)
         except ValidationError:
             return Signal(type="neutral", intensity="low", evidence="")
+
+    news_id: int | None = Field(default_factory=lambda: None, strict=True)
 
     memory_candidates: list[MemoryCandidate] = Field(default_factory=list, max_length=5)
 

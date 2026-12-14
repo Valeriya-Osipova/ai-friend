@@ -107,3 +107,7 @@ footer {max-height:55dvh;overflow:auto}
 .social label {display:block;margin:7px 0;cursor:pointer}
 .social input {accent-color:#32635a;vertical-align:middle}
 .unread {font:600 12px system-ui;background:#32635a;color:white;border-radius:20px;padding:2px 6px;margin-left:6px}
+
+.news {margin:10px 0 4px;padding:12px;background:#fffefa;border:1px solid #d5e0dc;border-radius:12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.news strong {display:block;color:#32635a;font-size:12px;margin-bottom:6px}
+.news a,.news button {display:inline-block;color:#235950;font-size:13px;text-decoration:underline;margin:9px 12px 0 0;padding:0}

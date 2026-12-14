@@ -5,6 +5,7 @@ from datetime import datetime
 from uuid import uuid4
 
 from config import ROOT
+from news import recent, checked
 from schemas import ChatResult, clean_punctuation
 
 RULES = json.loads((ROOT / "social.json").read_text("utf8"))
@@ -91,6 +92,14 @@ def choose(service,conn,life,mode,now):
             source = "memory:"+str(fact.id)
             if source not in used:
                 return source,"Вспомнилось кое-что из нашего разговора. "+fact.value+". Ещё актуально?"
+    if allowed("topic"):
+        for article in recent(conn,key):
+            source = "news:"+str(article["id"])
+            if article["archive"] or article["stale"] or source in used:
+                continue
+            if not sql("SELECT 1 FROM messages WHERE news_id=? LIMIT 1",(article["id"],)).first():
+                return source,"Поделись одной реальной новостью из RSS."
+
     if allowed("greeting"):
         return "hello:"+str(user.id),"Как у тебя сегодня дела?"
 
@@ -115,6 +124,9 @@ def initiate(service,mode):
         if not choice:
             return
         source, text = choice
+        news = None
+        if source.startswith("news:"):
+            news = [a for a in recent(conn,key) if str(a["id"])==source.split(":")[1]]
         if not sql("INSERT OR IGNORE INTO initiatives(character_id,source,started,mode) VALUES (?,?,?,?)",
                    (key,source,current,mode)).rowcount:
             return
@@ -122,18 +134,21 @@ def initiate(service,mode):
     from context import build_context
     state = db.state(key)
     ctx = build_context(service.person, service.scenarios, state, [], text, service.budget,
-                        life=life, initiative=source.partition(":")[0])
+                        life=life, news=news, initiative=source.partition(":")[0])
     ctx.initiative = text
     parts = None
     try:
         result = ChatResult.model_validate(service.provider.generate(ctx))
-        parts = [clean_punctuation(part) for part in result.messages]
+        messages, news_id = checked(result,ctx)
+        if news and not news_id:
+            return
+        parts = [clean_punctuation(part) for part in messages]
     finally:
         with db.engine.begin() as conn:
             mid = None
             if parts:
                 mid = conn.execute(db.messages.insert().values(character_id=key,author="assistant",
-                    client_message_id=str(uuid4()),text="\n".join(parts),parts=parts,
+                    client_message_id=str(uuid4()),news_id=news_id,text="\n".join(parts),parts=parts,
                     created_at=now(),status="sent")).inserted_primary_key[0]
                 if ctx.attempt:
                     conn.execute(db.requests.insert().values(message_id=mid,**ctx.attempt))

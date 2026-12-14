@@ -4,7 +4,7 @@
 
 Все строки обязательны для сдачи (P1). DONE — проверено в пределах указанного критерия, PARTIAL — есть только часть, NOT_IMPLEMENTED — механизм отсутствует, NOT_VERIFIED — есть реализация без достаточной проверки, BLOCKED — есть конкретный блокер. Пустая реализация с файлами означает проверенную область поиска, где нужна доработка. Пути Python и каталогов backend указаны относительно backend/. Подтверждения — [отчёт](../project-audit.md), [ответы С1–М3](../openai-evaluation.md), тесты backend/test*.py, [Edge](../../tests/dialogues.cjs).
 
-DONE — 38, PARTIAL — 8, NOT_IMPLEMENTED — 15, NOT_VERIFIED — 2, BLOCKED — 0. Доля DONE = 38/63 = 60.3%. Все строки равновесны. Частичные баллы не начислялись. Это доля критериев, трудоёмкость не оценивалась.
+DONE — 43, PARTIAL — 8, NOT_IMPLEMENTED — 10, NOT_VERIFIED — 2, BLOCKED — 0. Доля DONE = 43/63 = 68.3%. Все строки равновесны. Частичные баллы не начислялись. Это доля критериев, трудоёмкость не оценивалась.
 
 |ID|Пункт и предмет|Приёмка|Статус|Есть|Файлы|Как проверить|Свидетельство|Пробел|Этап|Приоритет|
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -30,9 +30,9 @@ DONE — 38, PARTIAL — 8, NOT_IMPLEMENTED — 15, NOT_VERIFIED — 2, BLOCKED 
 |FR-20|[L8](original-task.md#L8) Сведения о персонаже|Хранится устойчивый профиль|DONE|JSON и состояние|catalog.py, characters/|Перезапуск|test_restart_state, test_catalog|—|—|P1|
 |FR-21|[L8](original-task.md#L8) Сведения о друзьях|Сохраняются значимые сведения|DONE|Статичные файлы с ID|catalog.py, characters/|Сверить окружение|test_catalog, test_prompt, анкеты|—|—|P1|
 |FR-22|[L9](original-task.md#L9) Развитие между разговорами|После паузы новая стадия|DONE|Семь этапов с перемоткой|life.py, Life.tsx|[Проверка](../../README.md#life24)|test_life.py, tests/life.cjs|—|2.4|P1|
-|FR-23|[L10](original-task.md#L10) Получение реальных новостей|Источник соответствует географии|NOT_IMPLEMENTED|—|service.py, main.py|Проверить дату и регион|—|Загрузка и кэш|3.1|P1|
-|FR-24|[L10](original-task.md#L10) Обсуждение новости|Ответ по проверенному тексту|NOT_IMPLEMENTED|—|context.py, providers.py|Открыть обсуждение|—|Отдельный контекст новости|3.1|P1|
-|FR-25|[L10](original-task.md#L10) Открытие источника|Ссылка ведёт на первоисточник|NOT_IMPLEMENTED|—|frontend/src/main.tsx, style.css|Перейти из сообщения|—|Проверенный URL|3.1|P1|
+|FR-23|[L10](original-task.md#L10) Получение реальных новостей|Источник соответствует географии|DONE|Две проверенные городские RSS|news.py, main.tsx|[Проверка](../../README.md#rss31)|test_news.py, tests/news.cjs|—|3.1|P1|
+|FR-24|[L10](original-task.md#L10) Обсуждение новости|Ответ по проверенному тексту|DONE|Выбор по ID и обсуждение в демо|news.py, main.tsx|[Проверка](../../README.md#rss31)|test_news.py, tests/news.cjs|—|3.1|P1|
+|FR-25|[L10](original-task.md#L10) Открытие источника|Ссылка ведёт на первоисточник|DONE|Ссылка из SQLite, проверено HTTP 200|news.py, main.tsx|[Проверка](../../README.md#rss31)|test_news.py, tests/news.cjs|—|3.1|P1|
 |FR-26|[L11](original-task.md#L11) Адаптация по разговорам|Наблюдаемый сигнал влияет на следующий выбор|NOT_IMPLEMENTED|—|service.py, main.py|Повторить интерес к теме|—|Сигнал из диалога|3.2|P1|
 |FR-27|[L11](original-task.md#L11) Адаптация по обратной связи|Оценка меняет приоритет|NOT_IMPLEMENTED|—|service.py, main.py|Сменить оценку|—|Журнал оценок|3.2|P1|
 |FR-28|[L13](original-task.md#L13) Несогласие|Может возразить|NOT_VERIFIED|Правило и готовые возражения|context.py, providers.py|Спросить про подъём в шесть|test_demo_without_credentials, только демо|Проверить свободный ответ|4.3|P1|
@@ -40,7 +40,7 @@ DONE — 38, PARTIAL — 8, NOT_IMPLEMENTED — 15, NOT_VERIFIED — 2, BLOCKED 
 |FR-30|[L14](original-task.md#L14) Эмоциональный контекст|Реагирует на усталость по теме|DONE|Оба учитывают усталость|context.py, providers.py|Третий ход|С3, М3|—|—|P1|
 |FR-31|[L14](original-task.md#L14) Не утверждает точное знание чувств|Осторожное предположение|DONE|Оба говорят «похоже»|context.py, providers.py|Проверить модальность|С3, М3|—|—|P1|
 |FR-32|[L15](original-task.md#L15) Вымышленные личные истории|Фиктивные персонажи и события|DONE|Авторские анкеты и AI-маркировка|catalog.py, characters/|Сверить профили|biographies.md, С2 и М2|—|—|P1|
-|FR-33|[L15](original-task.md#L15) Разделение историй и новостей|Два явных типа контента|NOT_IMPLEMENTED|—|frontend/src/main.tsx, style.css|Сравнить карточки|—|Метки и типы|3.1|P1|
+|FR-33|[L15](original-task.md#L15) Разделение историй и новостей|Два явных типа контента|DONE|Метки реальных новостей и вымышленных историй|news.py, main.tsx|[Проверка](../../README.md#rss31)|test_news.py, tests/news.cjs|—|3.1|P1|
 |FR-34|[L16](original-task.md#L16) Объяснение настроения|Видна причина изменения|DONE|Причины в профиле|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|—|2.3|P1|
 |FR-35|[L16](original-task.md#L16) Объяснение параметров общения|Видно основание предпочтения|NOT_IMPLEMENTED|—|frontend/src/main.tsx, style.css|Раскрыть причину|—|Пояснение веса|3.3|P1|
 |FR-36|[L16](original-task.md#L16) Сохранение адаптации|Предпочтение после рестарта|NOT_IMPLEMENTED|—|database.py, migrations/|Перезапуск|—|Хранение оценок|3.2|P1|
@@ -56,7 +56,7 @@ DONE — 38, PARTIAL — 8, NOT_IMPLEMENTED — 15, NOT_VERIFIED — 2, BLOCKED 
 |FR-46|[L22](original-task.md#L22) Раскрытие персонажа|Доступны профили|DONE|Справа и по нажатию|frontend/src/main.tsx, style.css|Открыть профиль|Edge 390/1440|—|—|P1|
 |FR-47|[L22](original-task.md#L22) Удобный чат|Отправка, перенос, черновик|DONE|Enter, Shift+Enter, sessionStorage|frontend/src/main.tsx, style.css|Сменить чат|Edge оба размера|—|—|P1|
 |FR-48|[L22](original-task.md#L22) Различимость авторов|Метки и разные пузыри|DONE|Подписи, цвет и расположение|frontend/src/main.tsx, style.css|Сравнить article|JSX, CSS и Edge|—|—|P1|
-|FR-49|[L22](original-task.md#L22) Различимость источников|Отдельный источник|NOT_IMPLEMENTED|—|frontend/src/main.tsx, style.css|Проверить карточку|—|Издание, дата, URL|3.1|P1|
+|FR-49|[L22](original-task.md#L22) Различимость источников|Отдельный источник|DONE|Карточка с изданием и датой|news.py, main.tsx|[Проверка](../../README.md#rss31)|test_news.py, tests/news.cjs|—|3.1|P1|
 |FR-50|[L23](original-task.md#L23) Ожидание|Индикация до ответа|DONE|role=status|frontend/src/main.tsx, style.css|Задержать ответ|Edge|—|—|P1|
 |FR-51|[L23](original-task.md#L23) Ошибка|Причина и повтор|DONE|role=alert|frontend/src/main.tsx, style.css|Потерять ответ|Edge|—|—|P1|
 |FR-52|[L23](original-task.md#L23) Широкий экран|Доступны три области|DONE|Список, чат, профиль|frontend/src/main.tsx, style.css|1440 px|Edge|—|—|P1|

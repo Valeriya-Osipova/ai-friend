@@ -62,29 +62,32 @@ class Database:
         query = select(m).where(m.c.character_id == key, m.c.client_message_id == uid).order_by(m.c.id)
         return conn.execute(query).mappings().all()
 
-    def start(self, key, uid, text):
+    def start(self, key, uid, text, news_id=None):
         m = self.messages
         with self.engine.begin() as conn:
             rows = self._pair(conn, key, uid)
-            if rows and rows[0].text != text:
+            if rows and (rows[0].text != text or rows[0].news_id != news_id):
                 raise Conflict("Этот UUID уже использован для другого текста.")
             if len(rows) == 2:
                 return rows
             if rows:
                 conn.execute(m.update().where(m.c.id == rows[0].id).values(status="pending", error=None))
             else:
-                conn.execute(m.insert().values(character_id=key, client_message_id=uid, author="user", text=text,
+                if news_id and not conn.scalar(select(m.c.id).where(
+                        m.c.character_id==key, m.c.author=="assistant", m.c.news_id==news_id)):
+                    raise Conflict("Публикация недоступна в этом чате.")
+                conn.execute(m.insert().values(news_id=news_id, character_id=key, client_message_id=uid, author="user", text=text,
                                                created_at=now(), status="pending"))
             return self._pair(conn, key, uid)
 
-    def finish(self, user, parts, error, attempt, candidates, selected, person, signal):
+    def finish(self, user, parts, error, attempt, candidates, selected, person, signal, news_id=None):
         m = self.messages
         with self.engine.begin() as conn:
             conn.execute(m.update().where(m.c.id == user.id).values(
                 status="failed" if error else "sent", error=error))
             if not error:
                 conn.execute(m.insert().values(character_id=user.character_id, client_message_id=user.client_message_id,
-                    author="assistant", text="\n".join(parts), parts=parts, created_at=now(), status="sent"))
+                    author="assistant", news_id=news_id, text="\n".join(parts), parts=parts, created_at=now(), status="sent"))
                 answer = self._pair(conn, user.character_id, user.client_message_id)[1]
                 self.memory.commit(conn, user, answer, candidates, selected, person)
                 apply_event(self, conn, person, "conversation", user.client_message_id, user=user, signal=signal)

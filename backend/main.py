@@ -10,6 +10,7 @@ from errors import Conflict, Failure
 from providers import ChatProvider, select_provider
 from emotions import public
 from sqlalchemy import select
+from news import attach
 from life import Step
 from social import info, initiate, RULES
 from pydantic import BaseModel
@@ -163,7 +164,7 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
     def history(character_id: str = "sofia", before: int | None = None,
                 limit: int = Query(50, ge=1, le=100)):
         lookup(character_id)
-        return db.history(character_id, before, limit)
+        return attach(db,character_id,db.history(character_id, before, limit))
 
     @app.post("/api/messages")
     @app.post("/api/characters/{character_id}/messages")

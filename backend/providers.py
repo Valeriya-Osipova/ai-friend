@@ -28,6 +28,18 @@ class DemoProvider:
     detail = "Демо без нейросети"
 
     def generate(self, context):
+        if context.news:
+            article = context.news[0]
+            prefix = "Это архивная публикация. " if article["archive"] else "Из кэша. " if article["stale"] else ""
+            if context.outgoing:
+                text = "Вот что нашла про Барселону. В демо заголовок на испанском."
+            else:
+                text = "вот что опубликовали в Петербурге. Подробности в источнике."
+            if context.outgoing and article["archive"] and "Comte d'Urgell" in article["title"]:
+                text = "В Барселоне писали об открытии полос на улице Комте д’Уржель и изменениях автобусных маршрутов."
+            elif len(context.news)==1 and not context.initiative and article["summary"]:
+                text = "В ленте есть такое уточнение. " + article["summary"][:280]
+            return ChatResult(messages=[prefix+text],news_id=article["id"])
         if context.initiative:
             prefix = "Привет! " if context.outgoing else "привет. "
             if context.life["level"] >= 2:

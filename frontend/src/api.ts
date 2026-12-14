@@ -1,6 +1,7 @@
 export type Character = {id:string, surname:string, traits:string[], interests:string[], name:string, city:string, country:string, age:number, job:string, bio:string, suggestions:string[]}
-export type Send = {text:string, client_message_id:string}
-export type Message = Send & {parts?:string[]|null, id:number, author:string, created_at:string, status:string, error:string|null}
+export type News={id:number,title:string,source:string,url:string,published:string,fetched:string,archive:boolean,stale:boolean}
+export type Send = {news_id?:number,text:string, client_message_id:string}
+export type Message = Send & {news?:News,parts?:string[]|null, id:number, author:string, created_at:string, status:string, error:string|null}
 
 export async function api<T>(path:string, body?:Record<string,never> | Send | {hours:number,request_id:string}):Promise<T> {
   const res = await fetch('/api/'+path, body && {

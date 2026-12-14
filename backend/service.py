@@ -3,6 +3,7 @@ from threading import Lock
 from context import build_context
 from config import MemorySettings
 from emotions import public
+from news import select_news, checked, EMPTY, attach
 from life import Life
 from memory import rank
 from database import Database
@@ -26,10 +27,11 @@ class MessageService:
         if not self.sending.acquire(blocking=False):
             raise Conflict("Уже готовится ответ. Повторите чуть позже.")
         try:
-            rows = self.db.start(self.person.profile.id, str(body.client_message_id), body.text)
+            rows = self.db.start(self.person.profile.id, str(body.client_message_id), body.text, body.news_id)
             fresh = len(rows) == 1
             if fresh:
                 rows = self._generate(rows[0])
+            rows = attach(self.db,self.person.profile.id,rows)
             if emotions:
                 key = self.person.profile.id
                 reaction = None
@@ -55,19 +57,26 @@ class MessageService:
         previous = [m for m in previous if m.id>floor and m.status=="sent"]
         ranked = rank(active,user.text,previous,self.settings)
         context = build_context(self.person, self.scenarios, self.db.state(user.character_id),
-                                previous, user.text, self.budget, ranked, self.settings, life)
+                                previous, user.text, self.budget, ranked, self.settings, life,
+                                news=select_news(self.db,user,previous))
+        news_id = None
         candidates = []
         parts = error = None
         try:
-            result = ChatResult.model_validate(self.provider.generate(context))
-            candidates = result.memory_candidates[:self.settings.candidates]
-            parts = [clean_punctuation(part) for part in result.messages]
+            if context.news == []:
+                result = ChatResult(messages=[EMPTY])
+            else:
+                result = ChatResult.model_validate(self.provider.generate(context))
+            messages, news_id = checked(result,context) if context.news else (result.messages,None)
+            if context.news is None or news_id:
+                candidates = result.memory_candidates[:self.settings.candidates]
+            parts = [clean_punctuation(part) for part in messages]
         except Failure as exc:
             error = str(exc)
         except Exception:
             error = "Не удалось получить ответ."
         rows = self.db.finish(user, parts, error, context.attempt, candidates, context.memories, self.person,
-                              result.emotional_signal if not error else None)
+                              result.emotional_signal if not error else None,news_id)
         if error:
             raise Failure(error)
         return rows

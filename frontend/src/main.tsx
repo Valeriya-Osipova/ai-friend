@@ -210,7 +210,7 @@ function Chat({id,social,latest,visible,back,refresh}:ChatProps){
 
   async function send(item:Send){
     if(busy||loading||pending||!person||!item.text) return
-    const {text,client_message_id}=item
+    const {text,client_message_id,news_id}=item
     typing.current=0
     setBusy(true)
     setFailure(undefined)
@@ -219,7 +219,7 @@ function Chat({id,social,latest,visible,back,refresh}:ChatProps){
       [...prev,{text,client_message_id,id:-1,status:'pending',author:'user',created_at:new Date().toISOString(),error:null}])
     bottom()
     try {
-      const {messages:pair,emotions}=await api<{messages:Message[],emotions:Emotion}>(path+'/messages?emotions=true',{text,client_message_id})
+      const {messages:pair,emotions}=await api<{messages:Message[],emotions:Emotion}>(path+'/messages?emotions=true',{text,client_message_id,news_id})
       setEmotion(active.current?emotions:{...emotions,immediate_reaction:null,reaction_label:null})
       setRows(prev=>[...prev.filter(m=>m.client_message_id!==client_message_id),...pair].sort((a,b)=>a.id-b.id))
     } catch(e){
@@ -254,6 +254,16 @@ function Chat({id,social,latest,visible,back,refresh}:ChatProps){
           const parts=m.author==='assistant' && m.parts?.length ? m.parts : [m.text]
           return parts.map((part,index)=><article key={m.id+':'+index} className={m.author}>
           {part}
+          {m.news&&index===parts.length-1&&<div className="news">
+            <strong>Реальная новость{m.news.archive?' · Архив':m.news.stale?' · Из кэша':''}</strong>
+            <div>{m.news.title}</div>
+            <small>{m.news.source} · {new Date(m.news.published).toLocaleDateString('ru')}</small>
+            {m.news.stale&&<small>Получено {new Date(m.news.fetched).toLocaleString('ru')}</small>}
+            <a href={m.news.url} target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>
+            <button disabled={busy||loading||pending||!!failure} onClick={()=>send({
+              text:'Что ты думаешь об этой публикации?',news_id:m.news!.id,client_message_id:crypto.randomUUID()
+            })}>Обсудить</button>
+          </div>}
           <small>{m.author==='user'?'Вы':person?.name} · {new Date(m.created_at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</small>
           {m.error&&<div role="alert">{m.error} <button disabled={busy||loading||pending||!!failure} onClick={()=>send(m)}>Повторить</button></div>}
         </article>)
