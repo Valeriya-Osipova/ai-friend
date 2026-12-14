@@ -35,7 +35,7 @@ async function check(browser,width){
   if(mobile){
     await chat.locator('header .mobile:not(.back)').click()
     await chat.locator('aside.show').waitFor()
-    await chat.locator('aside button').click()
+    await chat.getByRole('button', { name: 'Закрыть', exact: true }).click()
   } else assert(await chat.locator('aside').isVisible())
   await input.fill('В субботу играла в футбол, мы выиграли!')
   await input.press('Enter')

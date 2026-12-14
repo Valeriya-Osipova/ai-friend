@@ -1,0 +1,12 @@
+.memories {text-align:left;font-size:14px;overflow-wrap:anywhere}
+.memories .open-memory {width:100%;justify-content:center;gap:6px;border-radius:16px;background:#e5f1eb;padding:10px 4px;margin:12px 0}
+.memories input,.memories select,.memories textarea {display:block;width:100%;border:1px solid #cdd7d1;border-radius:10px;background:white;color:inherit;font:inherit;padding:8px;margin:8px 0}
+.memories textarea {min-height:84px;outline:revert}
+.memories .actions {display:flex;flex-wrap:wrap;gap:4px 10px}
+.memories button {padding:6px 0;font-size:13px;font-weight:600;color:#20594f}
+.memories .remove,.memories [role=alert] {color:#963d27}
+.memories .fact {border-top:1px solid #e8e4de;margin-top:12px;padding:10px 0}
+.memories .value,.memories blockquote {white-space:pre-wrap}
+.memories blockquote {margin:6px 0;padding:8px;background:#f8f7f2;border-radius:8px;max-height:160px;overflow:auto}
+.memories [role=status] {color:#20594f}
+@media(max-width:850px){aside.show {max-height:calc(100dvh - 82px)} .memories button {padding:10px 0}}

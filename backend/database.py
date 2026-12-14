@@ -6,6 +6,7 @@ from sqlalchemy import MetaData, Table, create_engine, func, select, event
 
 from config import ROOT
 from errors import Conflict
+from memory import MemoryStore
 
 
 def now():
@@ -34,6 +35,7 @@ class Database:
                 conn.execute(self.states.insert().prefix_with("OR IGNORE").values(
                     character_id=key, **person.initial_state.model_dump()))
             self.messages = m = Table("messages", metadata, autoload_with=conn)
+            self.memory = MemoryStore(conn, metadata, m, characters)
             self.requests = Table("ai_requests", metadata, autoload_with=conn)
             conn.execute(m.update().where(m.c.status == "pending").values(
                 status="failed", error="Сервер перезапущен во время отправки."))
@@ -71,7 +73,7 @@ class Database:
                                                created_at=now(), status="pending"))
             return self._pair(conn, key, uid)
 
-    def finish(self, user, parts, error, attempt):
+    def finish(self, user, parts, error, attempt, candidates, selected, person):
         m = self.messages
         with self.engine.begin() as conn:
             conn.execute(m.update().where(m.c.id == user.id).values(
@@ -79,6 +81,8 @@ class Database:
             if not error:
                 conn.execute(m.insert().values(character_id=user.character_id, client_message_id=user.client_message_id,
                     author="assistant", text="\n".join(parts), parts=parts, created_at=now(), status="sent"))
+                answer = self._pair(conn, user.character_id, user.client_message_id)[1]
+                self.memory.commit(conn, user, answer, candidates, selected, person)
             if attempt:
                 conn.execute(self.requests.insert().values(message_id=user.id, **attempt))
             return self._pair(conn, user.character_id, user.client_message_id)

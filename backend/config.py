@@ -30,3 +30,16 @@ class Settings(BaseModel):
 def context_budget():
     env = {**dotenv_values(ROOT / ".env", interpolate=False), **os.environ}
     return max(8000, int(env.get("CONTEXT_MAX_CHARS", "12000")))
+
+
+class MemorySettings(BaseModel):
+    candidates: int = Field(default=5, ge=1, le=5)
+    limit: int = Field(default=6, ge=1, le=20)
+    chars: int = Field(default=1200, ge=100, le=5000)
+    threshold: float = Field(default=0.25, gt=0, le=1)
+
+    @classmethod
+    def read(cls):
+        env = {**dotenv_values(ROOT / ".env", interpolate=False), **os.environ}
+        return cls(**{k: env["MEMORY_" + k.upper()] for k in cls.model_fields
+                      if "MEMORY_" + k.upper() in env})

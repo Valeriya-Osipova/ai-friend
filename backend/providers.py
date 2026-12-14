@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from config import Settings
 from context import ChatContext, normalize
 from errors import Failure
+from memory import demo_memory
 from schemas import ChatResult
 
 
@@ -25,6 +26,10 @@ class DemoProvider:
     detail = "Демо без нейросети"
 
     def generate(self, context):
+        recalled = demo_memory(context)
+        if recalled:
+            messages, candidates = recalled
+            return ChatResult(messages=messages, memory_candidates=candidates)
         examples = context.examples
         for question, reply in examples.items():
             if normalize(question) == normalize(context.history[-1]["content"]):

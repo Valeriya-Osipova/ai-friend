@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUp, ArrowLeft, Camera, ChevronDown, MapPin, X } from 'lucide-react'
 import './style.css'
+import { Memories } from './Memories'
 
 import { api, type Character, type Send, type Message, type Conversation, type Provider } from './api'
 
@@ -171,7 +172,7 @@ function Chat({id,visible,back,refresh}:ChatProps){
       </div>
       <footer>
         {failure&&<div role="alert">{failure.message} <button onClick={()=>failure.retry?send(failure.retry):load()}>Повторить</button></div>}
-        {demo&&<><small>Демо отвечает только на готовые реплики</small>
+        {demo&&<><small>Демо · готовые реплики и память. Например, «Мою собаку зовут Луна», «Как зовут мою собаку?»</small>
           <div className={expanded?"chips expanded":"chips"}>{person?.suggestions.slice(0,expanded?undefined:3).map(q=><button key={q} disabled={busy||loading||pending||!!failure}
             onClick={()=>{setDraft(q);input.current?.focus()}}>{q}</button>)}
             <button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Свернуть':'Все реплики'}</button>
@@ -192,6 +193,7 @@ function Chat({id,visible,back,refresh}:ChatProps){
       <h2>{person.name} {person.surname}, {person.age}</h2>
       <span>{person.job} · AI-персонаж</span>
       <p><MapPin size={16}/> {person.city}, {person.country}</p>
+      <Memories id={id} revision={rows.at(-1)?.id??0}/>
       <hr/><div className="about"><p>{person.bio}</p>
         <h3>Интересы</h3><p>{person.interests.join(' · ')}</p>
         <h3>Характер</h3><p>{person.traits.join(' · ')}</p></div>

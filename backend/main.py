@@ -10,6 +10,7 @@ from errors import Conflict, Failure
 from providers import ChatProvider, select_provider
 from schemas import Send
 from service import MessageService
+from memory_api import mount_memory
 
 
 def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None):
@@ -91,4 +92,5 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
         except Failure as exc:
             raise HTTPException(502, str(exc)) from None
 
+    mount_memory(app, db, services, lookup)
     return app

@@ -1,8 +1,9 @@
 import logging
 import re
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 
 class Send(BaseModel):
@@ -11,9 +12,44 @@ class Send(BaseModel):
     client_message_id: UUID
 
 
+Subject = Literal["user", "character", "shared", "third_party"]
+Category = Literal["personal", "career", "interest", "preference", "relationship",
+                   "event", "plan", "emotional_event", "shared_memory", "promise"]
+
+
+class MemoryCandidate(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    subject: Subject
+    category: Category
+    memory_key: str = Field(min_length=1, max_length=80)
+    value: str = Field(min_length=1, max_length=300)
+    importance: int = Field(ge=0, le=100)
+    evidence: str = Field(min_length=1, max_length=400)
+
+
+class MemoryEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    value: str = Field(min_length=1, max_length=300)
+
+
 class ChatResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
     messages: list[str] = Field(min_length=1, max_length=3)
+
+    memory_candidates: list[MemoryCandidate] = Field(default_factory=list, max_length=5)
+
+    @field_validator("memory_candidates", mode="before")
+    @classmethod
+    def validate_candidates(cls, values):
+        if not isinstance(values, list):
+            return []
+        valid = []
+        for raw in values[:5]:
+            try:
+                valid.append(MemoryCandidate.model_validate(raw))
+            except ValidationError:
+                continue
+        return valid
 
     @field_validator("messages")
     @classmethod
