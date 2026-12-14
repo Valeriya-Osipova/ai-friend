@@ -10,6 +10,7 @@ from errors import Conflict, Failure
 from providers import ChatProvider, select_provider
 from emotions import public
 from sqlalchemy import select
+from life import Step
 from schemas import Send
 from service import MessageService
 from memory_api import mount_memory
@@ -70,6 +71,26 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
     def character(character_id: str = "sofia"):
         return lookup(character_id).public() | {
             "suggestions": [s.text for s in scenarios.values()] if mode == "demo" else []}
+
+    @app.get("/api/characters/{character_id}/life")
+    def life(character_id: str):
+        return sync_life(character_id, None)
+
+    @app.post("/api/characters/{character_id}/advance")
+    def advance(character_id: str, step: Step):
+        return sync_life(character_id, step)
+
+    def sync_life(character_id, step):
+        lookup(character_id)
+        service = services[character_id]
+        if not service.sending.acquire(blocking=False):
+            raise HTTPException(409, "Дождитесь окончания ответа")
+        try:
+            return service.life.sync(step) | {"emotions": public(db, character_id)}
+        except Conflict as exc:
+            raise HTTPException(409, str(exc)) from None
+        finally:
+            service.sending.release()
 
     @app.get("/api/characters/{character_id}/state")
     def state(character_id: str):

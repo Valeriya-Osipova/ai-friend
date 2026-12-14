@@ -4,7 +4,7 @@
 
 Все строки обязательны для сдачи (P1). DONE — проверено в пределах указанного критерия, PARTIAL — есть только часть, NOT_IMPLEMENTED — механизм отсутствует, NOT_VERIFIED — есть реализация без достаточной проверки, BLOCKED — есть конкретный блокер. Пустая реализация с файлами означает проверенную область поиска, где нужна доработка. Пути Python и каталогов backend указаны относительно backend/. Подтверждения — [отчёт](../project-audit.md), [ответы С1–М3](../openai-evaluation.md), тесты backend/test*.py, [Edge](../../tests/dialogues.cjs).
 
-DONE — 31, PARTIAL — 11, NOT_IMPLEMENTED — 19, NOT_VERIFIED — 2, BLOCKED — 0. Доля DONE = 31/63 = 49.2%. Все строки равновесны. Частичные баллы не начислялись. Это доля критериев, трудоёмкость не оценивалась.
+DONE — 36, PARTIAL — 9, NOT_IMPLEMENTED — 16, NOT_VERIFIED — 2, BLOCKED — 0. Доля DONE = 36/63 = 57.1%. Все строки равновесны. Частичные баллы не начислялись. Это доля критериев, трудоёмкость не оценивалась.
 
 |ID|Пункт и предмет|Приёмка|Статус|Есть|Файлы|Как проверить|Свидетельство|Пробел|Этап|Приоритет|
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -13,8 +13,8 @@ DONE — 31, PARTIAL — 11, NOT_IMPLEMENTED — 19, NOT_VERIFIED — 2, BLOCKED
 |FR-03|[L2](original-task.md#L2) Повседневные дела|Описано занятие в обычной жизни|DONE|Заказы, учёба и музыка|catalog.py, characters/|Сверить анкеты|С1, М1|—|—|P1|
 |FR-04|[L2](original-task.md#L2) Собственные истории|Есть личная линия с участниками|DONE|Выставка и распад группы|catalog.py, characters/|Спросить о переживаниях|С2, М2|—|—|P1|
 |FR-05|[L3](original-task.md#L3) Город и страна|Видны оба места проживания|DONE|Барселона, Испания и Санкт-Петербург, Россия|catalog.py, characters/|GET обоих профилей|test_catalog, анкеты|—|—|P1|
-|FR-06|[L3](original-task.md#L3) Сам поднимает темы|Инициатива без вопроса|NOT_IMPLEMENTED|—|service.py, main.py|Вернуться после события|—|Однократная инициатива|2.6|P1|
-|FR-07|[L3](original-task.md#L3) Сам рассказывает о жизни|Сам начинает личную историю|PARTIAL|Рассказывает по просьбе|context.py, providers.py|Открыть чат без отправки|С2, М2 только по запросу|Привязка к событию|2.6|P1|
+|FR-06|[L3](original-task.md#L3) Сам поднимает темы|Инициатива без вопроса|NOT_IMPLEMENTED|—|service.py, main.py|Вернуться после события|—|Однократная инициатива|2.5|P1|
+|FR-07|[L3](original-task.md#L3) Сам рассказывает о жизни|Сам начинает личную историю|PARTIAL|Рассказывает по просьбе|context.py, providers.py|Открыть чат без отправки|С2, М2 только по запросу|Привязка к событию|2.5|P1|
 |FR-08|[L5](original-task.md#L5) Биография|Предыстория обоих связна|DONE|Семья, учёба, занятия|catalog.py, characters/|Читать profile.json|test_catalog, biographies.md|—|—|P1|
 |FR-09|[L5](original-task.md#L5) Привычки|У каждого свои привычки|DONE|Прогулки с камерой, запись риффов|catalog.py, characters/|Проверить habits|test_config, анкеты|—|—|P1|
 |FR-10|[L5](original-task.md#L5) Интересы|Отдельные списки в профилях|DONE|Фото и музыка|catalog.py, characters/|Профиль и GET|test_catalog, Edge|—|—|P1|
@@ -23,13 +23,13 @@ DONE — 31, PARTIAL — 11, NOT_IMPLEMENTED — 19, NOT_VERIFIED — 2, BLOCKED
 |FR-13|[L6](original-task.md#L6) Сохраняет характер|Не меняет образ при смене темы и давлении|PARTIAL|Различимы на коротком отрезке|context.py, providers.py|Сравнить роли|С1–М3|Длинный диалог, смена роли|4.3|P1|
 |FR-14|[L6](original-task.md#L6) Эмпатия|Откликается на усталость без обесценивания|PARTIAL|Есть поддержка, неоднозначный тон Софии|context.py, providers.py|Сообщить об усталости|С3, М3|Уточнить стиль и проверить повторно|4.2|P1|
 |FR-15|[L7](original-task.md#L7) Настроение от разговора|Реплика меняет mood один раз|DONE|Один сигнал на UUID|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|—|2.3|P1|
-|FR-16|[L7](original-task.md#L7) Настроение от жизни|Событие меняет mood|PARTIAL|Тестовые события через сервис|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|Сюжетные события|2.5|P1|
+|FR-16|[L7](original-task.md#L7) Настроение от жизни|Событие меняет mood|DONE|Эмоции от life_event|life.py, Life.tsx|[Проверка](../../README.md#life24)|test_life.py, tests/life.cjs|—|2.4|P1|
 |FR-17|[L7](original-task.md#L7) Настроение влияет на ответы|Разный тон при прочих равных|DONE|Тон по состоянию в демо|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|—|2.3|P1|
 |FR-18|[L8](original-task.md#L8) История|После запуска видна переписка|DONE|SQLite и пагинация|database.py, migrations/|Перезапустить|test_restart|—|—|P1|
 |FR-19|[L8](original-task.md#L8) Важные сведения о пользователе|Факт доступен за окном истории|DONE|Изоляция и версии|facts.py, memory.py|Спросить после 13 ходов и рестарта|[Edge и mock](../memory-system.md), test_full_path|Оценить извлечение GPT вручную|2.2|P1|
 |FR-20|[L8](original-task.md#L8) Сведения о персонаже|Хранится устойчивый профиль|DONE|JSON и состояние|catalog.py, characters/|Перезапуск|test_restart_state, test_catalog|—|—|P1|
 |FR-21|[L8](original-task.md#L8) Сведения о друзьях|Сохраняются значимые сведения|DONE|Статичные файлы с ID|catalog.py, characters/|Сверить окружение|test_catalog, test_prompt, анкеты|—|—|P1|
-|FR-22|[L9](original-task.md#L9) Развитие между разговорами|После паузы новая стадия|NOT_IMPLEMENTED|—|service.py, main.py|Вернуться через день|—|Журнал и переходы|2.5|P1|
+|FR-22|[L9](original-task.md#L9) Развитие между разговорами|После паузы новая стадия|DONE|Семь этапов с перемоткой|life.py, Life.tsx|[Проверка](../../README.md#life24)|test_life.py, tests/life.cjs|—|2.4|P1|
 |FR-23|[L10](original-task.md#L10) Получение реальных новостей|Источник соответствует географии|NOT_IMPLEMENTED|—|service.py, main.py|Проверить дату и регион|—|Загрузка и кэш|3.1|P1|
 |FR-24|[L10](original-task.md#L10) Обсуждение новости|Ответ по проверенному тексту|NOT_IMPLEMENTED|—|context.py, providers.py|Открыть обсуждение|—|Отдельный контекст новости|3.1|P1|
 |FR-25|[L10](original-task.md#L10) Открытие источника|Ссылка ведёт на первоисточник|NOT_IMPLEMENTED|—|frontend/src/main.tsx, style.css|Перейти из сообщения|—|Проверенный URL|3.1|P1|
@@ -47,10 +47,10 @@ DONE — 31, PARTIAL — 11, NOT_IMPLEMENTED — 19, NOT_VERIFIED — 2, BLOCKED
 |FR-37|[L16](original-task.md#L16) Сброс адаптации|Восстановлены только предпочтения|NOT_IMPLEMENTED|—|database.py, migrations/|Сброс и перезапуск|—|Изолированный сброс|3.2|P1|
 |FR-38|[L17](original-task.md#L17) Сбой сервиса|Старые сообщения доступны|DONE|Запись до генерации, повтор|database.py, migrations/|Оборвать соединение|test_offline_restart, Edge|—|—|P1|
 |FR-39|[L18](original-task.md#L18) Черты отдельно от настроения|Разные источники|DONE|JSON и character_state|catalog.py, characters/|Изменить trust и перезапустить|test_restart_state|—|—|P1|
-|FR-40|[L18](original-task.md#L18) Память событий отдельно|Независимый журнал|PARTIAL|Бытовые события отдельно|facts.py, migrations/versions/005_memory.py|Сверить источник|test_sdk_candidates|Журнал управляемых сюжетов|2.5|P1|
+|FR-40|[L18](original-task.md#L18) Память событий отдельно|Независимый журнал|DONE|Журнал life_events|life.py, Life.tsx|[Проверка](../../README.md#life24)|test_life.py, tests/life.cjs|—|2.4|P1|
 |FR-41|[L18](original-task.md#L18) Объяснение формирования ответа|Известны данные конкретного хода|PARTIAL|Связи с фактами и оценки|context.py, memory_api.py|Проверить факторы ответа|test_prompt|Показать факторы в UI|3.3|P1|
 |FR-42|[L19](original-task.md#L19) Событие и настроение|Связь по ID с изменением|DONE|Связь источника с дельтой|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|—|2.3|P1|
-|FR-43|[L19](original-task.md#L19) Согласованность сюжетов|Нет необъяснимого отката|NOT_IMPLEMENTED|—|service.py, main.py|Повторить переход|—|Проверка допустимых стадий|2.5|P1|
+|FR-43|[L19](original-task.md#L19) Согласованность сюжетов|Нет необъяснимого отката|DONE|Обязательные предшественники и единственный финал|life.py, Life.tsx|[Проверка](../../README.md#life24)|test_life.py, tests/life.cjs|—|2.4|P1|
 |FR-44|[L20](original-task.md#L20) Ограничение изменения стиля|Предел реакции на оценку|NOT_IMPLEMENTED|—|service.py, main.py|Много одинаковых оценок|—|Границы параметров|3.2|P1|
 |FR-45|[L20](original-task.md#L20) Сохранение личности при адаптации|Не меняются базовые черты|NOT_IMPLEMENTED|—|service.py, main.py|Сверить профиль после оценок|—|Изолировать настройки|3.2|P1|
 |FR-46|[L22](original-task.md#L22) Раскрытие персонажа|Доступны профили|DONE|Справа и по нажатию|frontend/src/main.tsx, style.css|Открыть профиль|Edge 390/1440|—|—|P1|
@@ -63,7 +63,7 @@ DONE — 31, PARTIAL — 11, NOT_IMPLEMENTED — 19, NOT_VERIFIED — 2, BLOCKED
 |FR-53|[L23](original-task.md#L23) Узкий экран|Переходы между экранами|DONE|Список, чат, профиль|frontend/src/main.tsx, style.css|390 px|Edge|—|—|P1|
 |FR-54|[L25](original-task.md#L25) Рассказать факт|Запись личной реплики|DONE|Вход сохранён как сообщение|database.py, migrations/|Упомянуть Луну|test_demo_without_credentials|—|—|P1|
 |FR-55|[L25](original-task.md#L25) Вернуться позже|Снова открыт чат|DONE|SQLite и выбранный диалог|frontend/src/main.tsx, style.css|Обновить и перезапустить|Edge и test_restart|—|—|P1|
-|FR-56|[L25](original-task.md#L25) Новая история о друге|Новый эпизод после паузы|NOT_IMPLEMENTED|—|service.py, main.py|Узнать продолжение|—|Сценарий на друга|2.5|P1|
+|FR-56|[L25](original-task.md#L25) Новая история о друге|Новый эпизод после паузы|DONE|Эпизоды с Анной, Даниэлем и Лёшей|life.py, Life.tsx|[Проверка](../../README.md#life24)|test_life.py, tests/life.cjs|—|2.4|P1|
 |FR-57|[L25](original-task.md#L25) Изменить предпочтение стиля|Пользователь выбирает стиль|NOT_IMPLEMENTED|—|frontend/src/main.tsx, style.css|Выбрать короче|—|Элемент управления|3.2|P1|
 |FR-58|[L25](original-task.md#L25) Проверить изменение поведения|Наблюдаемо до и после|NOT_IMPLEMENTED|—|service.py, main.py|Повторить один ввод|—|Сравнимый сценарий|3.2|P1|
 |FR-59|[L27](original-task.md#L27) Репозиторий|Воспроизводимый комплект передан|PARTIAL|Локальный Git|README.md, docs/|Проверить чистую копию|git status, log|Подготовить комплект без секретов|4.3|P1|

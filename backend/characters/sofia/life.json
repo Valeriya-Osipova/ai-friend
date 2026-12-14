@@ -1,0 +1,105 @@
+{
+  "weekday": {
+    "0": "сплю",
+    "8": "завтракаю",
+    "9": "на съёмке",
+    "14": "обрабатываю фотографии",
+    "18": "гуляю",
+    "20": "встречаюсь с друзьями",
+    "22": "отдыхаю"
+  },
+  "weekend": {
+    "0": "сплю",
+    "9": "завтракаю",
+    "11": "гуляю",
+    "15": "встречаюсь с друзьями",
+    "21": "отдыхаю"
+  },
+  "story": "exhibition",
+  "events": [
+    {
+      "id": "exhibition.select",
+      "hours": 24,
+      "requires": [],
+      "text": "С Анной выбрали первые кадры для «Пока город зевает».",
+      "effect": "meeting_friend",
+      "friends": [
+        "anna"
+      ]
+    },
+    {
+      "id": "exhibition.visit",
+      "hours": 48,
+      "requires": [
+        "exhibition.select"
+      ],
+      "text": "Даниэль нашёл зал, и мы сходили посмотреть на свет.",
+      "effect": "professional_success",
+      "friends": [
+        "daniel"
+      ]
+    },
+    {
+      "id": "exhibition.delay",
+      "hours": 72,
+      "requires": [
+        "exhibition.visit"
+      ],
+      "text": "Даниэлю сообщили, что зал свободен только на неделю позже.",
+      "effect": "disappointing_news",
+      "friends": [
+        "daniel"
+      ]
+    },
+    {
+      "id": "exhibition.confirm",
+      "hours": 96,
+      "requires": [
+        "exhibition.delay"
+      ],
+      "text": "С Анной согласовали перенос, Даниэль подтвердил бронь зала.",
+      "effect": "professional_success",
+      "friends": [
+        "anna",
+        "daniel"
+      ]
+    },
+    {
+      "id": "exhibition.print",
+      "hours": 120,
+      "requires": [
+        "exhibition.confirm"
+      ],
+      "text": "Показала Анне пробные отпечатки. Оставили утренний порт крупным планом.",
+      "effect": "creative_success",
+      "friends": [
+        "anna"
+      ]
+    },
+    {
+      "id": "exhibition.hang",
+      "hours": 144,
+      "requires": [
+        "exhibition.print"
+      ],
+      "text": "Развесили с Даниэлем фотографии. Первый кадр теперь у окна.",
+      "effect": "meeting_friend",
+      "friends": [
+        "daniel"
+      ]
+    },
+    {
+      "id": "exhibition.ready",
+      "hours": 168,
+      "requires": [
+        "exhibition.hang"
+      ],
+      "text": "Мы с Анной и Даниэлем закончили подготовку выставки. Зал готов к открытию.",
+      "effect": "creative_success",
+      "friends": [
+        "anna",
+        "daniel"
+      ]
+    }
+  ]
+}

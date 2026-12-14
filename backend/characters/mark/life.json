@@ -1,0 +1,104 @@
+{
+  "weekday": {
+    "0": "сплю",
+    "8": "занимаюсь домашними делами",
+    "10": "учусь",
+    "16": "гуляю",
+    "18": "занимаюсь музыкой",
+    "20": "играю в видеоигры",
+    "22": "отдыхаю"
+  },
+  "weekend": {
+    "0": "сплю",
+    "10": "занимаюсь домашними делами",
+    "12": "играю в видеоигры",
+    "16": "гуляю",
+    "19": "занимаюсь музыкой",
+    "22": "отдыхаю"
+  },
+  "story": "track",
+  "events": [
+    {
+      "id": "track.tune",
+      "hours": 24,
+      "requires": [],
+      "text": "Лёша написал про музыку. Достал гитару и настроил её.",
+      "effect": "meeting_friend",
+      "friends": [
+        "alex"
+      ]
+    },
+    {
+      "id": "track.riff",
+      "hours": 48,
+      "requires": [
+        "track.tune"
+      ],
+      "text": "Записал короткий рифф на телефон и отправил Лёше.",
+      "effect": "creative_success",
+      "friends": [
+        "alex"
+      ]
+    },
+    {
+      "id": "track.stuck",
+      "hours": 72,
+      "requires": [
+        "track.riff"
+      ],
+      "text": "Пробовал дописать припев к риффу. Пока звучит однообразно. Рассказал Лёше.",
+      "effect": "disappointing_news",
+      "friends": [
+        "alex"
+      ]
+    },
+    {
+      "id": "track.talk",
+      "hours": 96,
+      "requires": [
+        "track.stuck"
+      ],
+      "text": "Обсудили с Лёшей припев. Он предложил убрать второй слой гитары.",
+      "effect": "meeting_friend",
+      "friends": [
+        "alex"
+      ]
+    },
+    {
+      "id": "track.chorus",
+      "hours": 120,
+      "requires": [
+        "track.talk"
+      ],
+      "text": "Попробовал совет Лёши. Наконец получился припев.",
+      "effect": "creative_success",
+      "friends": [
+        "alex"
+      ]
+    },
+    {
+      "id": "track.demo",
+      "hours": 144,
+      "requires": [
+        "track.chorus"
+      ],
+      "text": "Собрал куплет и припев в демку. Дал Лёше послушать.",
+      "effect": "creative_success",
+      "friends": [
+        "alex"
+      ]
+    },
+    {
+      "id": "track.finish",
+      "hours": 168,
+      "requires": [
+        "track.demo"
+      ],
+      "text": "Дописал композицию и обсудил запись с Лёшей. Решили оставить тихую концовку.",
+      "effect": "creative_success",
+      "friends": [
+        "alex"
+      ]
+    }
+  ]
+}

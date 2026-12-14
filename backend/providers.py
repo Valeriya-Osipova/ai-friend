@@ -9,6 +9,7 @@ from config import Settings
 from context import ChatContext, normalize
 from errors import Failure
 from emotions import demo
+from life import reply as life_reply
 from memory import demo_memory
 from schemas import ChatResult
 
@@ -27,6 +28,9 @@ class DemoProvider:
     detail = "Демо без нейросети"
 
     def generate(self, context):
+        news = life_reply(context, normalize(context.history[-1]["content"]))
+        if news:
+            return ChatResult(messages=[news])
         emotional = demo(context)
         if emotional:
             messages, signal = emotional

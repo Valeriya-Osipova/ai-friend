@@ -3,6 +3,7 @@ from threading import Lock
 from context import build_context
 from config import MemorySettings
 from emotions import public
+from life import Life
 from memory import rank
 from database import Database
 from errors import Conflict, Failure
@@ -17,6 +18,7 @@ class MessageService:
         self.budget = budget
         self.db = db
         self.provider = provider
+        self.life = Life(db, person)
         self.sending = Lock()
         self.settings = MemorySettings.read()
 
@@ -44,6 +46,7 @@ class MessageService:
             self.sending.release()
 
     def _generate(self, user):
+        life = self.life.sync()
         previous = self.db.history(user.character_id, before=user.id, limit=11)
         store = self.db.memory
         with self.db.engine.connect() as conn:
@@ -52,7 +55,7 @@ class MessageService:
         previous = [m for m in previous if m.id>floor and m.status=="sent"]
         ranked = rank(active,user.text,previous,self.settings)
         context = build_context(self.person, self.scenarios, self.db.state(user.character_id),
-                                previous, user.text, self.budget, ranked, self.settings)
+                                previous, user.text, self.budget, ranked, self.settings, life)
         candidates = []
         parts = error = None
         try:

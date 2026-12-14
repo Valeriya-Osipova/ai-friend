@@ -96,3 +96,9 @@ footer {max-height:55dvh;overflow:auto}
 .mood-details {text-align:left;background:#f1f5ee;padding:12px;border-radius:14px;margin-bottom:12px}
 .mood-details h3 {font-size:14px;margin:10px 0 4px}
 .mood-details p {font-size:13px;margin:6px 0;line-height:1.35}
+
+.life {text-align:left;font-size:13px;margin:12px 0}
+.life p {margin:6px 0;line-height:1.45}
+.life div {display:flex;flex-wrap:wrap;gap:4px}
+.life button {padding:7px;background:#e6efe9;color:#275748;border-radius:10px;font-size:12px}
+.life summary {cursor:pointer;font-weight:600;margin:12px 0 6px}

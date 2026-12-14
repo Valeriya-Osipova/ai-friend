@@ -2,6 +2,7 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from life import story_context
 from memory import block as memory_block
 
 from catalog import Character, Scenario, State
@@ -32,6 +33,7 @@ class ChatContext:
     memories: list = field(default_factory=list)
     candidate_limit: int = 5
     state: dict = field(default_factory=dict)
+    life: dict | None = None
     outgoing: bool = False
 
 
@@ -39,7 +41,7 @@ def normalize(text):
     return text.casefold().replace("ё", "е").strip().rstrip("!?.")
 
 
-def build_context(person: Character, scenarios: dict[str, Scenario], state, previous, current, budget, ranked=(), settings=None):
+def build_context(person: Character, scenarios: dict[str, Scenario], state, previous, current, budget, ranked=(), settings=None, life=None):
     p, a = person.profile, person.personality
     values = {k: state[k] for k in State.model_fields}
     tone = ["Проявляй в речи без деклараций."]
@@ -61,12 +63,14 @@ def build_context(person: Character, scenarios: dict[str, Scenario], state, prev
         f"{p.name} {p.surname}, {p.gender}, {p.age}, {p.city}, {p.country}, {p.timezone}. {p.job}.",
         f"Черты: {', '.join(p.traits)}. {a.character} {a.strengths} {a.flaws}",
         f"Убеждения: {a.beliefs} Ценности: {a.values} Границы: {a.boundaries}",
-        f"Интересы: {', '.join(p.interests)}. Сейчас: {p.situation}",
+        f"Интересы: {', '.join(p.interests)}. В начале: {p.situation}",
         "Темперамент /100: " + person.temperament.model_dump_json(),
         "Состояние /100: " + json.dumps(values, separators=(",",":")),
         " ".join(tone),
         "Стиль: " + a.style,
     ]
+    if life and life["events"]:
+        blocks[4] = "Интересы: " + ", ".join(p.interests)
     text = normalize(current)
     clues = text + " " + " ".join(normalize(m.text) for m in previous[-2:])
     topics = [
@@ -94,12 +98,22 @@ def build_context(person: Character, scenarios: dict[str, Scenario], state, prev
                     if re.search(r"(?<!\w)" + re.escape(normalize(k)), text)), default=0)
 
     best = max(scenarios.values(), key=score)
-    if score(best):
+    if score(best) and not (life and life["events"] and "зал" in str(examples[best.text])):
         sample = json.dumps(examples[best.text], ensure_ascii=False)
         optional.insert(0, f"Пример стиля ответа: {sample}")
 
     # Count Unicode characters in instructions and message content, excluding SDK framing.
     remaining = budget - len("\n".join(blocks)) - len(current)
+    if life:
+        story = story_context(life)
+        for index in (4, 3, 2):
+            if len(story)+1 <= remaining:
+                break
+            # Move lower priority profile details into the optional budget.
+            remaining += len(blocks[index])+1
+            optional.append(blocks.pop(index))
+        blocks.append(story)
+        remaining -= len(story)+1
     history = [{"role": "user", "content": current}]
     selected, facts = memory_block(ranked, min(remaining, settings.chars) if settings else 0)
     remaining -= len(facts)
@@ -114,6 +128,6 @@ def build_context(person: Character, scenarios: dict[str, Scenario], state, prev
             remaining -= len(block) + 1
     if facts:
         history.insert(0, {"role":"user", "content":facts})
-    return ChatContext("\n".join(blocks), examples, history, memories=selected, state=values,
+    return ChatContext("\n".join(blocks), examples, history, memories=selected, state=values, life=life,
                        candidate_limit=settings.candidates if settings else 5,
                        outgoing=person.temperament.sociability >= 60)

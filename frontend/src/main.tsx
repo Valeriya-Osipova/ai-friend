@@ -14,7 +14,9 @@ const labels = {
   connection_error: 'OpenAI · ошибка связи'
 }
 
-type Emotion = {
+import { Life } from "./Life"
+
+export type Emotion = {
   current_emotion:string, mood_label:string, immediate_reaction:string|null,
   reaction_label:string|null, reaction_duration_ms:number, reasons:string[]
 }
@@ -117,7 +119,7 @@ function Chat({id,visible,back,refresh}:ChatProps){
       const [profile,page] = await Promise.all([
         api<Character>(path),api<Message[]>(path+'/messages'+(before?'?before='+before:''))
       ])
-      if(!before) setEmotion(await api<Emotion>(path+'/emotions'))
+
       setPerson(profile)
       const height = feed.current?.scrollHeight || 0
       setRows(prev=>before?[...page,...prev]:page)
@@ -223,6 +225,8 @@ function Chat({id,visible,back,refresh}:ChatProps){
         <h3>Что повлияло на настроение</h3>
         {emotion.reasons.length?emotion.reasons.map((reason,i)=><p key={i}>{reason}</p>):<p>Пока без изменений</p>}
       </div>}
+      <Life path={path} visible={visible} busy={busy||pending} onMood={next=>setEmotion(prev=>
+        prev?.immediate_reaction && prev.reasons.join()===next.reasons.join()?prev:next)}/>
       <Memories id={id} revision={rows.at(-1)?.id??0}/>
       <hr/><div className="about"><p>{person.bio}</p>
         <h3>Интересы</h3><p>{person.interests.join(' · ')}</p>
