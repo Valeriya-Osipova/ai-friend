@@ -89,3 +89,20 @@ def test_due_before_story(tmp_path,monkeypatch):
         advance(api)
         assert api.post(URL).json()
         assert "Собеседование" in api.get(S+POST).json()[-1]["text"]
+
+
+def test_story_is_own_experience(client, monkeypatch):
+    from schemas import ChatResult
+    monkeypatch.setattr(Life, "activity", lambda *_: "гуляю")
+    generate = Mock(return_value=ChatResult(messages=["Есть новости"]))
+    monkeypatch.setattr(DemoProvider, "generate", generate)
+    for path in (S, M):
+        client.put(path+"/initiative", json={"enabled": True})
+        event = client.post(path+"/advance", json=dict(hours=24, request_id=str(uuid4()))).json()["events"][-1]
+        assert client.post(path+"/initiative").json()
+        ctx = generate.call_args.args[0]
+        assert event["description"] in ctx.instructions
+        assert "от первого лица" in ctx.instructions
+        assert "задай один живой вопрос" not in ctx.instructions
+        assert [m["role"] for m in ctx.history] == ["developer"]
+        assert "произошло с тобой" in ctx.history[0]["content"]
