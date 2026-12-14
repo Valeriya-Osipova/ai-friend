@@ -43,6 +43,13 @@ class Signal(BaseModel):
     evidence: str = Field(max_length=160)
 
 
+class AdaptationSignal(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    parameter: Literal["length","initiative","questions","emoji","humor","topic"]
+    action: Literal["increase","decrease","interest","once"]
+    evidence: str = Field(min_length=1, max_length=180)
+
+
 class ChatResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
     messages: list[str] = Field(min_length=1, max_length=3)
@@ -60,6 +67,19 @@ class ChatResult(BaseModel):
     news_id: int | None = Field(default_factory=lambda: None, strict=True)
 
     memory_candidates: list[MemoryCandidate] = Field(default_factory=list, max_length=5)
+    adaptation_signals: list[AdaptationSignal] = Field(default_factory=list, max_length=6)
+
+    @field_validator("adaptation_signals", mode="before")
+    @classmethod
+    def valid_signals(cls, values):
+        accepted = []
+        if isinstance(values, list):
+            for value in values[:6]:
+                try:
+                    accepted.append(AdaptationSignal.model_validate(value))
+                except ValidationError:
+                    continue
+        return accepted
 
     @field_validator("memory_candidates", mode="before")
     @classmethod

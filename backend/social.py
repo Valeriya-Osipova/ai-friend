@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from config import ROOT
 from news import recent, checked
+from adaptation import settings as read_style, topics
 from schemas import ChatResult, clean_punctuation
 
 RULES = json.loads((ROOT / "social.json").read_text("utf8"))
@@ -63,6 +64,8 @@ def choose(service,conn,life,mode,now):
     used = {a.source for a in attempts}
     state = sql("SELECT * FROM character_state WHERE character_id=?",(key,)).mappings().one()
     traits = dict(state) | service.person.temperament.model_dump()
+    _, style = read_style(conn,key)
+    traits["initiative"] = style["initiative"] * 100
     score = sum(traits[k]*v for k,v in RULES["weights"].items())
     def allowed(kind):
         return score >= RULES["thresholds"][kind]
@@ -85,9 +88,13 @@ def choose(service,conn,life,mode,now):
     if not user:
         return
     topic = re.search(r"\b(музык\w*|футбол\w*|фотограф\w*|выставк\w*|гитар\w*|учеб\w*)",user.text,re.I)
-    if topic and allowed("topic") and "topic:"+str(user.id) not in used:
+    if topic and all(style[t]>.3 for t in topics(topic[0])) and allowed("topic") and "topic:"+str(user.id) not in used:
         return "topic:"+str(user.id), "Помнишь наш разговор про «"+topic[0]+"»? Хочешь продолжить?"
-    for fact in reversed(facts):
+    def priority(fact):
+        return max((style[t] for t in topics(fact.value)),default=.5)
+    for fact in sorted(facts,key=lambda f:(priority(f),f.id),reverse=True):
+        if priority(fact)<=.3:
+            continue
         if fact.category in ("interest","shared_memory","preference") and allowed("memory"):
             source = "memory:"+str(fact.id)
             if source not in used:
@@ -124,6 +131,7 @@ def initiate(service,mode):
         if not choice:
             return
         source, text = choice
+        _, style = read_style(conn,key)
         news = None
         if source.startswith("news:"):
             news = [a for a in recent(conn,key) if str(a["id"])==source.split(":")[1]]
@@ -134,7 +142,7 @@ def initiate(service,mode):
     from context import build_context
     state = db.state(key)
     ctx = build_context(service.person, service.scenarios, state, [], text, service.budget,
-                        life=life, news=news, initiative=source.partition(":")[0])
+                        life=life, news=news, initiative=source.partition(":")[0], style=style)
     ctx.initiative = text
     parts = None
     try:

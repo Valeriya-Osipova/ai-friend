@@ -1,4 +1,5 @@
 from threading import Lock
+from adaptation import settings as read_style
 
 from context import build_context
 from config import MemorySettings
@@ -53,14 +54,16 @@ class MessageService:
         store = self.db.memory
         with self.db.engine.connect() as conn:
             floor = store.floor(conn,user.character_id)
+            _, style = read_style(conn,user.character_id)
             active = conn.execute(store.query(user.character_id)).mappings().all()
         previous = [m for m in previous if m.id>floor and m.status=="sent"]
         ranked = rank(active,user.text,previous,self.settings)
         context = build_context(self.person, self.scenarios, self.db.state(user.character_id),
                                 previous, user.text, self.budget, ranked, self.settings, life,
-                                news=select_news(self.db,user,previous))
+                                news=select_news(self.db,user,previous), style=style)
         news_id = None
         candidates = []
+        preferences = []
         parts = error = None
         try:
             if context.news == []:
@@ -70,13 +73,14 @@ class MessageService:
             messages, news_id = checked(result,context) if context.news else (result.messages,None)
             if context.news is None or news_id:
                 candidates = result.memory_candidates[:self.settings.candidates]
+                preferences = result.adaptation_signals
             parts = [clean_punctuation(part) for part in messages]
         except Failure as exc:
             error = str(exc)
         except Exception:
             error = "Не удалось получить ответ."
         rows = self.db.finish(user, parts, error, context.attempt, candidates, context.memories, self.person,
-                              result.emotional_signal if not error else None,news_id)
+                              result.emotional_signal if not error else None,news_id,preferences)
         if error:
             raise Failure(error)
         return rows

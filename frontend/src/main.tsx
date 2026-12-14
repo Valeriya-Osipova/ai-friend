@@ -15,6 +15,7 @@ const labels = {
 }
 
 import { Life } from "./Life"
+import { Communication, Rating, useAdaptation } from './Adaptation'
 
 export type Emotion = {
   current_emotion:string, mood_label:string, immediate_reaction:string|null,
@@ -99,6 +100,7 @@ function Chat({id,social,latest,visible,back,refresh}:ChatProps){
   const feed = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const pending = rows.some(m=>m.status==='pending')
+  const settings=useAdaptation(path,rows.at(-1)?.id??0)
   const [notice,setNotice]=useState('')
   const lastPing=useRef(0)
   const typing=useRef(0)
@@ -265,6 +267,7 @@ function Chat({id,social,latest,visible,back,refresh}:ChatProps){
             })}>Обсудить</button>
           </div>}
           <small>{m.author==='user'?'Вы':person?.name} · {new Date(m.created_at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</small>
+          {m.author==='assistant'&&index===parts.length-1&&<Rating settings={settings} id={m.id} disabled={busy||pending}/>}
           {m.error&&<div role="alert">{m.error} <button disabled={busy||loading||pending||!!failure} onClick={()=>send(m)}>Повторить</button></div>}
         </article>)
         })}
@@ -299,6 +302,7 @@ function Chat({id,social,latest,visible,back,refresh}:ChatProps){
         <h3>Что повлияло на настроение</h3>
         {emotion.reasons.length?emotion.reasons.map((reason,i)=><p key={i}>{reason}</p>):<p>Пока без изменений</p>}
       </div>}
+      <Communication settings={settings} disabled={busy||pending}/>
       <div className="social">
         <strong>Отношения · {social.label}</strong>
         <label><input type="checkbox" checked={social.enabled} onChange={toggle}/> Может писать самостоятельно</label>

@@ -112,7 +112,7 @@ def test_sdk_context_usage(tmp_path, offline, parts):
         assert body["max_output_tokens"] == 123 and body["store"] is False
         assert body["text"]["format"]["type"] == "json_schema"
         schema = body["text"]["format"]["schema"]
-        assert schema["required"] == ["messages","emotional_signal","news_id","memory_candidates"]
+        assert schema["required"] == ["messages","emotional_signal","news_id","memory_candidates","adaptation_signals"]
         assert schema["properties"]["messages"]["maxItems"] == 3
         assert data["text"] not in body["instructions"] and "София" in body["instructions"]
         assert [x["content"] for x in body["input"]] == ["раньше", "\n".join(parts), data["text"]]

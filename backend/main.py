@@ -18,6 +18,7 @@ import time
 from schemas import Send
 from service import MessageService
 from memory_api import mount_memory
+from adaptation import mount_adaptation
 
 
 class Preferences(BaseModel):
@@ -178,4 +179,5 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
             raise HTTPException(502, str(exc)) from None
 
     mount_memory(app, db, services, lookup)
+    mount_adaptation(app, db, services, lookup)
     return app

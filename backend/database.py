@@ -8,6 +8,7 @@ from config import ROOT
 from errors import Conflict
 from emotions import apply_event
 from social import relationship
+from adaptation import signals
 from memory import MemoryStore
 
 
@@ -80,7 +81,7 @@ class Database:
                                                created_at=now(), status="pending"))
             return self._pair(conn, key, uid)
 
-    def finish(self, user, parts, error, attempt, candidates, selected, person, signal, news_id=None):
+    def finish(self, user, parts, error, attempt, candidates, selected, person, signal, news_id=None, preferences=()):
         m = self.messages
         with self.engine.begin() as conn:
             conn.execute(m.update().where(m.c.id == user.id).values(
@@ -92,6 +93,7 @@ class Database:
                 self.memory.commit(conn, user, answer, candidates, selected, person)
                 apply_event(self, conn, person, "conversation", user.client_message_id, user=user, signal=signal)
                 relationship(conn,user.character_id,user)
+                signals(conn,user,preferences)
             if attempt:
                 conn.execute(self.requests.insert().values(message_id=user.id, **attempt))
             return self._pair(conn, user.character_id, user.client_message_id)

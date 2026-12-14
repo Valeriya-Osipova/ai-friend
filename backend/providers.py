@@ -11,7 +11,8 @@ from errors import Failure
 from emotions import demo
 from life import reply as life_reply
 from memory import demo_memory
-from schemas import ChatResult
+from schemas import ChatResult, AdaptationSignal
+from adaptation import demo as demo_style, topics
 
 
 class ChatProvider(Protocol):
@@ -49,7 +50,14 @@ class DemoProvider:
             elif context.state["mood"] >= 65 and context.outgoing:
                 prefix = "Привет) " if context.life["level"] < 2 else "Слушай) "
             return ChatResult(messages=[prefix + context.initiative])
-        news = life_reply(context, normalize(context.history[-1]["content"]))
+        adapted = demo_style(context)
+        if adapted:
+            return adapted
+        text = context.history[-1]["content"]
+        implicit = []
+        if topics(text) and len(text)<=180 and text.lower().startswith(("я ", "мне ", "сегодня я ", "люблю ")):
+            implicit = [AdaptationSignal(parameter="topic",action="interest",evidence=text)]
+        news = life_reply(context, normalize(text))
         if news:
             return ChatResult(messages=[news])
         emotional = demo(context)
@@ -59,11 +67,13 @@ class DemoProvider:
         recalled = demo_memory(context)
         if recalled:
             messages, candidates = recalled
-            return ChatResult(messages=messages, memory_candidates=candidates)
+            return ChatResult(messages=messages, memory_candidates=candidates, adaptation_signals=implicit)
         examples = context.examples
         for question, reply in examples.items():
             if normalize(question) == normalize(context.history[-1]["content"]):
-                return ChatResult(messages=reply)
+                return ChatResult(messages=reply, adaptation_signals=implicit)
+        if implicit:
+            return ChatResult(messages=["А что тебе особенно нравится?"], adaptation_signals=implicit)
         return ChatResult(messages=[f"В демо я отвечаю только на готовые реплики. Попробуй «{next(iter(examples))}»"])
 
 

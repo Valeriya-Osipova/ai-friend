@@ -1,0 +1,9 @@
+.communication {margin:14px 0;text-align:left;font-size:13px;line-height:1.45}
+.communication summary {font-weight:600;cursor:pointer}
+.communication label {display:block;margin:10px 0}
+.communication input {display:block;width:100%;margin:5px 0;accent-color:#32635a;touch-action:pan-y}
+.communication button,.rating button {border-radius:8px;color:#305951;background:#eff3ef;padding:6px 9px}
+.rating {display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:5px}
+.rating button {font-size:13px;padding:4px 6px;background:transparent}
+.rating button[aria-pressed=true] {background:#dcece4;box-shadow:inset 0 0 0 1px #32635a}
+.rating select {max-width:100%;min-width:0;font:inherit;font-size:12px;padding:5px;color:#305951}
