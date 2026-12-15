@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from config import ROOT
 from news import recent, checked
+from explanations import save
 from adaptation import settings as read_style, topics
 from schemas import ChatResult, clean_punctuation
 
@@ -131,6 +132,12 @@ def initiate(service,mode):
         if not choice:
             return
         source, text = choice
+        kind, _, reference = source.partition(":")
+        memories = []
+        if kind in ("memory","due"):
+            fact = db.memory.get(conn,key,int(reference))
+            if fact:
+                memories.append(dict(memory_id=fact.id,data=dict(value=fact.value)))
         floor = db.memory.floor(conn,key)
         _, style = read_style(conn,key)
         news = None
@@ -161,6 +168,7 @@ def initiate(service,mode):
                 mid = conn.execute(db.messages.insert().values(character_id=key,author="assistant",
                     client_message_id=str(uuid4()),news_id=news_id,text="\n".join(parts),parts=parts,
                     created_at=now(),status="sent")).inserted_primary_key[0]
+                save(conn,mid,ctx.snapshot,memories=memories)
                 if ctx.attempt:
                     conn.execute(db.requests.insert().values(message_id=mid,**ctx.attempt))
             conn.exec_driver_sql("UPDATE initiatives SET message_id=?,unread=?,attempt=? WHERE character_id=? AND source=?",

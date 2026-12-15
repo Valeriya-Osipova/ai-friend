@@ -67,9 +67,9 @@ article {position:relative;max-width:76%;min-width:0;border-radius:18px;padding:
 article.user {background:var(--accent);color:var(--ink)}
 article:before {content:"";position:absolute;bottom:0;left:-4px;width:16px;height:17px;background:inherit;clip-path:polygon(25% 0,100% 100%,0 100%,16% 78%,23% 45%)}
 article.user:before {left:auto;right:-4px;transform:scaleX(-1)}
-article .rating {position:absolute;right:5px;bottom:-14px;background:var(--muted);border-radius:14px;opacity:0;z-index:1}
-.line:hover .rating,.rating:focus-within,.rating:has([aria-pressed=true]) {opacity:1}
-article .rating:has(select) {position:static;background:none}
+article .rating {justify-content:flex-end;gap:2px}
+article .rating button {min-width:30px;min-height:30px;border-radius:10px}
+article .rating button:hover {background:var(--edge)}
 .rating select {background:var(--bg);color:var(--text)!important}
 .empty {text-align:center;display:grid;justify-items:center;gap:10px;padding:12% 0;color:var(--secondary)}
 .empty h1 {font-size:22px;color:var(--text)}
@@ -103,7 +103,7 @@ aside .memories .open-memory,aside .communication button,aside .memories blockqu
 aside .memories input,aside .memories select,aside .memories textarea {background:var(--muted);border-color:#66617b}
 aside .memories .remove,aside .memories [role=alert] {color:#ffb7bd}
 aside .memories .fact,hr {border-color:var(--edge)}
-@media(hover:none){article .rating {opacity:1}.line.assistant {margin-bottom:24px}}
+@media(hover:none){article .rating button {min-height:36px;min-width:36px}}
 @media(max-width:850px){
  main {grid-template-columns:100%;grid-template-rows:38dvh minmax(0,1fr)}
  .scene,section {grid-column:1}

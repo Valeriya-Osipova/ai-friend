@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from news import GUIDE, news_input
 from adaptation import guidance
+from explanations import describe
 from life import story_context
 from memory import block as memory_block
 
@@ -45,6 +46,7 @@ class ChatContext:
     initiative: str | None = None
     life: dict | None = None
     outgoing: bool = False
+    snapshot: dict | None = None
 
 
 def normalize(text):
@@ -182,10 +184,12 @@ def build_context(person: Character, scenarios: dict[str, Scenario], state, prev
         if size >= min(32,len(rows[i].text)):
             kept[i] = rows[i].text if size == len(rows[i].text) else "…" + rows[i].text[1-size:]
             remaining -= size
+    included = []
     for fact in focus:
         block = "Личное, отвечай конкретно: " + fact
         if len(block)+1 <= remaining:
             blocks.append(block)
+            included.append(fact)
             remaining -= len(block)+1
     selected, facts = memory_block(ranked, min(remaining, settings.chars) if settings else 0)
     remaining -= len(facts)
@@ -205,6 +209,7 @@ def build_context(person: Character, scenarios: dict[str, Scenario], state, prev
     if news:
         history.insert(0, {"role":"user","content":news_input(news)})
     return ChatContext("\n".join(blocks), examples, history, memories=selected, state=values, life=life, news=news,
+                       snapshot=describe(person,life,style,news,any(b.startswith("Черты:") for b in blocks),included),
                        style=style, character_id=p.id,
                        candidate_limit=settings.candidates if settings else 5,
                        outgoing=person.temperament.sociability >= 60)

@@ -297,7 +297,8 @@ function Chat({preview,id,social,latest,visible,preferences,refresh}:ChatProps){
     setDraft('')
     void send({text:text.trim(),client_message_id:crypto.randomUUID()})
   }
-  const life=useLife({path,visible,busy:busy||pending,onAdvance:()=>void check(),onMood:syncEmotion})
+  // При перезагрузке сначала проверяем историю на незавершённый ответ.
+  const life=useLife({path,visible,busy:!person||busy||pending,onAdvance:()=>void check(),onMood:syncEmotion})
   const profile=useRef<HTMLElement>(null)
   const menu=useRef<HTMLButtonElement>(null)
   const clock=useRef<HTMLDetailsElement>(null)

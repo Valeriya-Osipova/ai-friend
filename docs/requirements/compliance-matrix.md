@@ -1,10 +1,10 @@
-# Матрица приёмки · 14.12.2026
+# Матрица приёмки · 15.12.2026
 
 [Оригинал](original-task.md) нумеруется по физическим строкам исходного файла. Для FR-63 источник — также §8 [задания аудита](../ai-history/05-audit.md). Это отдельное обязательное уточнение бесплатной проверки со слов заказчика. Содержание отсутствующего «СНАЧАЛА_ПРОЧИТАЙТЕ.md» неизвестно, строки за него не начислялись. Образ, анимация и форма отображения настроения оставлены на усмотрение разработчика. Примеры реализации не считались самостоятельными обязательствами.
 
 Все строки обязательны для сдачи (P1). DONE — проверено в пределах указанного критерия, PARTIAL — есть только часть, NOT_IMPLEMENTED — механизм отсутствует, NOT_VERIFIED — есть реализация без достаточной проверки, BLOCKED — есть конкретный блокер. Пустая реализация с файлами означает проверенную область поиска, где нужна доработка. Пути Python и каталогов backend указаны относительно backend/. Подтверждения — [отчёт](../project-audit.md), [ответы С1–М3](../openai-evaluation.md), тесты backend/test*.py, [Edge](../../tests/dialogues.cjs).
 
-DONE — 43, PARTIAL — 8, NOT_IMPLEMENTED — 2, NOT_VERIFIED — 10, BLOCKED — 0. Доля DONE = 43/63 = 68.3%. Все строки равновесны. Частичные баллы не начислялись. Это доля критериев, трудоёмкость не оценивалась.
+DONE — 54, PARTIAL — 6, NOT_IMPLEMENTED — 1, NOT_VERIFIED — 2, BLOCKED — 0. Доля DONE = 54/63 = 85,7%. Все строки равновесны. Частичные баллы не начислялись. Это доля критериев, трудоёмкость не оценивалась.
 
 |ID|Пункт и предмет|Приёмка|Статус|Есть|Файлы|Как проверить|Свидетельство|Пробел|Этап|Приоритет|
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -33,8 +33,8 @@ DONE — 43, PARTIAL — 8, NOT_IMPLEMENTED — 2, NOT_VERIFIED — 10, BLOCKED 
 |FR-23|[L10](original-task.md#L10) Получение реальных новостей|Источник соответствует географии|DONE|Две проверенные городские RSS|news.py, main.tsx|[Проверка](../../README.md#rss31)|test_news.py, tests/news.cjs|—|3.1|P1|
 |FR-24|[L10](original-task.md#L10) Обсуждение новости|Ответ по проверенному тексту|DONE|Выбор по ID и обсуждение в демо|news.py, main.tsx|[Проверка](../../README.md#rss31)|test_news.py, tests/news.cjs|—|3.1|P1|
 |FR-25|[L10](original-task.md#L10) Открытие источника|Ссылка ведёт на первоисточник|DONE|Ссылка из SQLite, проверено HTTP 200|news.py, main.tsx|[Проверка](../../README.md#rss31)|test_news.py, tests/news.cjs|—|3.1|P1|
-|FR-26|[L11](original-task.md#L11) Адаптация по разговорам|Наблюдаемый сигнал влияет на следующий выбор|NOT_VERIFIED|Ожидает ручной проверки|adaptation.py, Adaptation.tsx|Повторить интерес к теме|test_adaptation.py, tests/adaptation.cjs|Запустить проверки|3.2|P1|
-|FR-27|[L11](original-task.md#L11) Адаптация по обратной связи|Оценка меняет приоритет|NOT_VERIFIED|Ожидает ручной проверки|adaptation.py, Adaptation.tsx|Сменить оценку|test_adaptation.py, tests/adaptation.cjs|Запустить проверки|3.2|P1|
+|FR-26|[L11](original-task.md#L11) Адаптация по разговорам|Наблюдаемый сигнал влияет на следующий выбор|DONE|Просьбы и темы меняют настройки следующего ответа|adaptation.py, Adaptation.tsx|Попросить отвечать короче и повторить вопрос|test_adaptation.py, tests/adaptation.cjs|—|5.1|P1|
+|FR-27|[L11](original-task.md#L11) Адаптация по обратной связи|Оценка меняет приоритет|DONE|Оценка меняет приоритет темы, отмена пересчитывает веса|adaptation.py, Adaptation.tsx|Сменить оценку|test_adaptation.py, tests/adaptation.cjs|—|5.1|P1|
 |FR-28|[L13](original-task.md#L13) Несогласие|Может возразить|NOT_VERIFIED|Правило и готовые возражения|context.py, providers.py|Спросить про подъём в шесть|test_demo_without_credentials, только демо|Проверить свободный ответ|4.3|P1|
 |FR-29|[L13](original-task.md#L13) Честное незнание|Не придумывает неизвестное|NOT_VERIFIED|Правило и отказ гадать|context.py, providers.py|Вопрос о вчерашней еде|test_demo_without_credentials, только демо|Проверить свободный ответ|4.3|P1|
 |FR-30|[L14](original-task.md#L14) Эмоциональный контекст|Реагирует на усталость по теме|DONE|Оба учитывают усталость|context.py, providers.py|Третий ход|С3, М3|—|—|P1|
@@ -42,17 +42,17 @@ DONE — 43, PARTIAL — 8, NOT_IMPLEMENTED — 2, NOT_VERIFIED — 10, BLOCKED 
 |FR-32|[L15](original-task.md#L15) Вымышленные личные истории|Фиктивные персонажи и события|DONE|Авторские анкеты и AI-маркировка|catalog.py, characters/|Сверить профили|biographies.md, С2 и М2|—|—|P1|
 |FR-33|[L15](original-task.md#L15) Разделение историй и новостей|Два явных типа контента|DONE|Метки реальных новостей и вымышленных историй|news.py, main.tsx|[Проверка](../../README.md#rss31)|test_news.py, tests/news.cjs|—|3.1|P1|
 |FR-34|[L16](original-task.md#L16) Объяснение настроения|Видна причина изменения|DONE|Причины в профиле|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|—|2.3|P1|
-|FR-35|[L16](original-task.md#L16) Объяснение параметров общения|Видно основание предпочтения|NOT_IMPLEMENTED|—|frontend/src/main.tsx, style.css|Раскрыть причину|—|Пояснение веса|3.3|P1|
-|FR-36|[L16](original-task.md#L16) Сохранение адаптации|Предпочтение после рестарта|NOT_VERIFIED|Ожидает ручной проверки|adaptation.py, Adaptation.tsx|Перезапуск|test_adaptation.py, tests/adaptation.cjs|Запустить проверки|3.2|P1|
-|FR-37|[L16](original-task.md#L16) Сброс адаптации|Восстановлены только предпочтения|NOT_VERIFIED|Ожидает ручной проверки|adaptation.py, Adaptation.tsx|Сброс и перезапуск|test_adaptation.py, tests/adaptation.cjs|Запустить проверки|3.2|P1|
+|FR-35|[L16](original-task.md#L16) Объяснение параметров общения|Видно основание предпочтения|DONE|Причина, было и стало, эффект и границы характера|adaptation.py, Adaptation.tsx|Настройки общения → Последние изменения|test_adaptation.py, tests/explanations.cjs|—|4.4|P1|
+|FR-36|[L16](original-task.md#L16) Сохранение адаптации|Предпочтение после рестарта|DONE|После перезапуска прежние значения и оценки доступны|adaptation.py, Adaptation.tsx|Перезапуск|test_adaptation.py, tests/adaptation.cjs|—|5.1|P1|
+|FR-37|[L16](original-task.md#L16) Сброс адаптации|Восстановлены только предпочтения|DONE|Сброс сохраняет чат, память, уровень отношений и сюжет|adaptation.py, Adaptation.tsx|Сброс и перезапуск|test_adaptation.py, tests/adaptation.cjs, test_explanations.py|—|5.1|P1|
 |FR-38|[L17](original-task.md#L17) Сбой сервиса|Старые сообщения доступны|DONE|Запись до генерации, повтор|database.py, migrations/|Оборвать соединение|test_offline_restart, Edge|—|—|P1|
 |FR-39|[L18](original-task.md#L18) Черты отдельно от настроения|Разные источники|DONE|JSON и character_state|catalog.py, characters/|Изменить trust и перезапустить|test_restart_state|—|—|P1|
 |FR-40|[L18](original-task.md#L18) Память событий отдельно|Независимый журнал|DONE|Журнал life_events|life.py, Life.tsx|[Проверка](../../README.md#life24)|test_life.py, tests/life.cjs|—|2.4|P1|
-|FR-41|[L18](original-task.md#L18) Объяснение формирования ответа|Известны данные конкретного хода|PARTIAL|Связи с фактами и оценки|context.py, memory_api.py|Проверить факторы ответа|test_prompt|Показать факторы в UI|3.3|P1|
+|FR-41|[L18](original-task.md#L18) Объяснение формирования ответа|Известны данные конкретного хода|DONE|Снимок ответа и изменения разделены. Удалённая память скрыта|explanations.py, Explanation.tsx|ⓘ после последней части ответа|test_explanations.py, test_social.py, tests/explanations.cjs|—|4.4|P1|
 |FR-42|[L19](original-task.md#L19) Событие и настроение|Связь по ID с изменением|DONE|Связь источника с дельтой|emotions.py, context.py, main.tsx|[Проверка](../emotion-system.md)|test_emotions.py, tests/emotions.cjs|—|2.3|P1|
 |FR-43|[L19](original-task.md#L19) Согласованность сюжетов|Нет необъяснимого отката|DONE|Обязательные предшественники и единственный финал|life.py, Life.tsx|[Проверка](../../README.md#life24)|test_life.py, tests/life.cjs|—|2.4|P1|
-|FR-44|[L20](original-task.md#L20) Ограничение изменения стиля|Предел реакции на оценку|NOT_VERIFIED|Ожидает ручной проверки|adaptation.py, Adaptation.tsx|Много одинаковых оценок|test_adaptation.py, tests/adaptation.cjs|Запустить проверки|3.2|P1|
-|FR-45|[L20](original-task.md#L20) Сохранение личности при адаптации|Не меняются базовые черты|NOT_VERIFIED|Ожидает ручной проверки|adaptation.py, Adaptation.tsx|Сверить профиль после оценок|test_adaptation.py, tests/adaptation.cjs|Запустить проверки|3.2|P1|
+|FR-44|[L20](original-task.md#L20) Ограничение изменения стиля|Предел реакции на оценку|DONE|Пределы ползунков и оценок соблюдаются|adaptation.py, Adaptation.tsx|Много одинаковых оценок|test_adaptation.py, tests/adaptation.cjs|—|5.1|P1|
+|FR-45|[L20](original-task.md#L20) Сохранение личности при адаптации|Не меняются базовые черты|DONE|Профиль и границы не перезаписываются при оценках|adaptation.py, Adaptation.tsx|Сверить профиль после оценок|test_adaptation.py, tests/adaptation.cjs|—|5.1|P1|
 |FR-46|[L22](original-task.md#L22) Раскрытие персонажа|Доступны профили|DONE|Справа и по нажатию|frontend/src/main.tsx, style.css|Открыть профиль|Edge 390/1440|—|—|P1|
 |FR-47|[L22](original-task.md#L22) Удобный чат|Отправка, перенос, черновик|DONE|Enter, Shift+Enter, sessionStorage|frontend/src/main.tsx, style.css|Сменить чат|Edge оба размера|—|—|P1|
 |FR-48|[L22](original-task.md#L22) Различимость авторов|Метки и разные пузыри|DONE|Подписи, цвет и расположение|frontend/src/main.tsx, style.css|Сравнить article|JSX, CSS и Edge|—|—|P1|
@@ -64,12 +64,14 @@ DONE — 43, PARTIAL — 8, NOT_IMPLEMENTED — 2, NOT_VERIFIED — 10, BLOCKED 
 |FR-54|[L25](original-task.md#L25) Рассказать факт|Запись личной реплики|DONE|Вход сохранён как сообщение|database.py, migrations/|Упомянуть Луну|test_demo_without_credentials|—|—|P1|
 |FR-55|[L25](original-task.md#L25) Вернуться позже|Снова открыт чат|DONE|SQLite и выбранный диалог|frontend/src/main.tsx, style.css|Обновить и перезапустить|Edge и test_restart|—|—|P1|
 |FR-56|[L25](original-task.md#L25) Новая история о друге|Новый эпизод после паузы|DONE|Эпизоды с Анной, Даниэлем и Лёшей|life.py, Life.tsx|[Проверка](../../README.md#life24)|test_life.py, tests/life.cjs|—|2.4|P1|
-|FR-57|[L25](original-task.md#L25) Изменить предпочтение стиля|Пользователь выбирает стиль|NOT_VERIFIED|Ожидает ручной проверки|adaptation.py, Adaptation.tsx|Выбрать короче|test_adaptation.py, tests/adaptation.cjs|Запустить проверки|3.2|P1|
-|FR-58|[L25](original-task.md#L25) Проверить изменение поведения|Наблюдаемо до и после|NOT_VERIFIED|Ожидает ручной проверки|adaptation.py, Adaptation.tsx|Повторить один ввод|test_adaptation.py, tests/adaptation.cjs|Запустить проверки|3.2|P1|
+|FR-57|[L25](original-task.md#L25) Изменить предпочтение стиля|Пользователь выбирает стиль|DONE|Длина меняется по просьбе и вручную|adaptation.py, Adaptation.tsx|Выбрать короче|test_adaptation.py, tests/adaptation.cjs|—|5.1|P1|
+|FR-58|[L25](original-task.md#L25) Проверить изменение поведения|Наблюдаемо до и после|DONE|В Demo повторный рассказ о себе короче, после сброса восстановлен|adaptation.py, Adaptation.tsx|Повторить один ввод|test_adaptation.py, tests/adaptation.cjs|—|5.1|P1|
 |FR-59|[L27](original-task.md#L27) Репозиторий|Воспроизводимый комплект передан|PARTIAL|Локальный Git|README.md, docs/|Проверить чистую копию|git status, log|Подготовить комплект без секретов|4.3|P1|
-|FR-60|[L27](original-task.md#L27) Скриншоты|Есть итоговые снимки|NOT_IMPLEMENTED|—|README.md, docs/|Открыть файлы|—|Сохранить с вымышленными данными|4.3|P1|
-|FR-61|[L27](original-task.md#L27) README|Воспроизводит весь маршрут|PARTIAL|Есть запуск и API|README.md, docs/|Пройти инструкцию|Частичный запуск|Финальная проверка с нуля|4.3|P1|
+|FR-60|[L27](original-task.md#L27) Скриншоты|Есть итоговые снимки|NOT_IMPLEMENTED|Есть тестовые снимки, итоговый набор для сдачи не оформлен|README.md, docs/|Открыть файлы|—|Сохранить с вымышленными данными|4.3|P1|
+|FR-61|[L27](original-task.md#L27) README|Воспроизводит весь маршрут|PARTIAL|Есть запуск и короткий маршрут. Нужна проверка чистой установки|README.md, docs/|Пройти инструкцию|Частичный запуск|Финальная проверка с нуля|4.3|P1|
 |FR-62|[L27](original-task.md#L27) История AI|Полные промпты и ответы|PARTIAL|Хронология с пробелами|README.md, docs/|Сверить экспорт|docs/ai-history|Добавить недостающие финалы|4.3|P1|
-|FR-63|[L25](original-task.md#L25) Бесплатный маршрут (уточнение заказчика, §8)|Ключ не нужен для всей проверки|PARTIAL|Демо 17 ответов|frontend/src/main.tsx, style.css|Пройти 13 шагов|Edge, тест без ключа|Детерминированные механики|4.3|P1|
+|FR-63|[L25](original-task.md#L25) Бесплатный маршрут (уточнение заказчика, §8)|Ключ не нужен для всей проверки|DONE|Маршрут пройден в Demo с перезапуском и архивным источником|[Сценарий](../../README.md#free-demo)|Пройти шаги с чистой БД|tests/explanations.cjs, tests/adaptation.cjs, tests/memory.cjs|—|5.1|P1|
 
-Повторяющиеся проверки из строки 25 отражены также в FR-15–19, 22–25, 56–58. Выбор из двух собеседников — дополнительное решение проекта. Режимы и фактический результат каждого из 13 шагов разобраны отдельно в отчёте.
+Повторяющиеся проверки из строки 25 отражены также в FR-15–19, 22–25, 56–58. Выбор из двух собеседников — дополнительное решение проекта. Исторический аудит описывает прежнюю версию. Актуальный маршрут находится в начале README.
+
+На этапе 5.1 прошли 147 тестов pytest, TypeScript, сборка Vite и девять сценариев Playwright в Edge. Интерфейс проверялся при 390, 768, 1024 и 1440 px. Миграция 012 проверена с новой БД и с версии 011. RSS и ссылки проверены отдельно. Docker недоступен. Имитация OpenAI проверяет интеграцию, качество свободного диалога требует отдельной оценки.

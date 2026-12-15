@@ -81,7 +81,8 @@ class MessageService:
         except Exception:
             error = "Не удалось получить ответ."
         rows = self.db.finish(user, parts, error, context.attempt, candidates, context.memories, self.person,
-                              result.emotional_signal if not error else None,news_id,preferences,life=self.life)
+                              result.emotional_signal if not error else None,news_id,preferences,life=self.life,
+                              snapshot=context.snapshot if context.news != [] else None)
         if error:
             raise Failure(error)
         return rows

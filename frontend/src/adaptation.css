@@ -7,3 +7,17 @@
 .rating button {font-size:13px;padding:4px 6px;background:transparent}
 .rating button[aria-pressed=true] {background:#dcece4;box-shadow:inset 0 0 0 1px #32635a}
 .rating select {max-width:100%;min-width:0;font:inherit;font-size:12px;padding:5px;color:#305951}
+.rating .info {display:grid;place-items:center;color:var(--secondary);min-width:30px;min-height:30px}
+.rating .info:hover {background:var(--edge);color:var(--accent)}
+.communication label small {display:block;color:var(--secondary)}
+.explanation {margin:auto;padding:0;width:min(460px,94vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--edge);border-radius:22px;background:var(--bg);color:var(--text);box-shadow:0 20px 70px #08071899;font-size:15px;overflow-wrap:anywhere}
+.explanation::backdrop {background:#080718b8;backdrop-filter:blur(4px)}
+.explanation>div {padding:0 18px 18px}
+.explanation header {display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:var(--bg);padding:14px 0}
+.explanation h2 {font-size:19px;margin:0}
+.explanation header button {padding:8px;border-radius:12px;background:var(--muted)}
+.explanation p {margin:5px 0}
+.explanation>div>p {color:var(--secondary)}
+.explanation section {background:var(--muted);padding:11px 14px;border-radius:15px;margin-top:10px}
+.explanation h3 {margin:0;color:var(--accent);font-size:14px}
+.explanation .confirmed {border:1px solid var(--accent)}

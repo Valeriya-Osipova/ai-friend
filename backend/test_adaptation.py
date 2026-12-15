@@ -87,6 +87,32 @@ def test_replay_at_limit(client):
     assert preferences(client)["length"]==.8
 
 
+def test_repeated_ratings_and_reasons(client):
+    profile = client.get(S).json()
+    initial = preferences(client,M)
+    for _ in range(6):
+        answer = ask(client,"Привет")
+        url = S+A+"/"+str(answer["id"])
+        client.put(url,json={"rating":-1,"reason":"long"}).raise_for_status()
+    assert preferences(client)["length"] == .30
+    settings = client.get(S+A).json()
+    assert settings["history"][0]["reason"] == settings["reasons"]["long"]
+    client.put(url,json={"rating":-1,"reason":"questions"}).raise_for_status()
+    assert client.get(S).json()["traits"] == profile["traits"]
+    assert preferences(client,M)==initial
+
+
+def test_replace_reason(client):
+    mid = ask(client,"Привет")["id"]
+    url = S+A+"/"+str(mid)
+    for reason in ("long","questions"):
+        client.put(url,json={"rating":-1,"reason":reason}).raise_for_status()
+    changes = client.get(S+A).json()["history"][:2]
+    restored = next(item for item in changes if item["parameter"]=="length")
+    assert restored["reason"]=="Предыдущая оценка заменена"
+    assert restored["current"]==.65
+
+
 def test_context_and_validation(client,monkeypatch):
     mock = Mock(return_value=ChatResult(messages=["Ладно"],adaptation_signals=[
         dict(parameter="length",action="decrease",evidence="Отвечай покороче"),

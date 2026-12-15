@@ -7,6 +7,7 @@ from sqlalchemy import MetaData, Table, create_engine, func, select, event
 from config import ROOT
 from errors import Conflict
 from emotions import apply_event
+from explanations import save
 from social import relationship
 from adaptation import signals
 from memory import MemoryStore
@@ -83,7 +84,7 @@ class Database:
                                                created_at=now(), status="pending"))
             return self._pair(conn, key, uid)
 
-    def finish(self, user, parts, error, attempt, candidates, selected, person, signal, news_id=None, preferences=(), life=None):
+    def finish(self, user, parts, error, attempt, candidates, selected, person, signal, news_id=None, preferences=(), life=None, snapshot=None):
         m = self.messages
         with self.engine.begin() as conn:
             conn.execute(m.update().where(m.c.id == user.id).values(
@@ -101,6 +102,7 @@ class Database:
                             user=user, signal=signal, at=at)
                 relationship(conn,user.character_id,user)
                 signals(conn,user,preferences)
+                save(conn,answer.id,snapshot,user,memories=selected)
             if attempt:
                 conn.execute(self.requests.insert().values(message_id=user.id, **attempt))
             return self._pair(conn, user.character_id, user.client_message_id)

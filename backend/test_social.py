@@ -88,7 +88,12 @@ def test_due_before_story(tmp_path,monkeypatch):
         api.put(URL,json=dict(enabled=True))
         advance(api)
         assert api.post(URL).json()
-        assert "Собеседование" in api.get(S+POST).json()[-1]["text"]
+        answer = api.get(S+POST).json()[-1]
+        assert "Собеседование" in answer["text"]
+        url = f"{S}{POST}/{answer['id']}/explanation"
+        assert "Собеседование" in str(api.get(url).json()["sections"]["Доступные воспоминания"])
+        api.delete(S+"/memories").raise_for_status()
+        assert "Доступные воспоминания" not in api.get(url).json()["sections"]
 
 
 def test_story_is_own_experience(client, monkeypatch):

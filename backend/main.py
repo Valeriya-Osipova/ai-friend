@@ -18,6 +18,7 @@ import time
 from schemas import Send
 from service import MessageService
 from memory_api import mount_memory
+from explanations import read as read_explanation
 from adaptation import mount_adaptation
 
 
@@ -131,6 +132,10 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
     def sync_life(character_id, step):
         lookup(character_id)
         service = services[character_id]
+        # Синхронизация защищена транзакцией SQLite. Опрос не должен
+        # конкурировать с отправкой за блокировку генерации.
+        if step is None:
+            return service.life.sync() | {"emotions": public(db, character_id)}
         if not service.sending.acquire(blocking=False):
             raise HTTPException(409, "Дождитесь окончания ответа")
         try:
@@ -158,6 +163,11 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
             query = query.where(e.id < before)
         with db.engine.connect() as conn:
             return conn.execute(query.order_by(e.id.desc()).limit(limit)).mappings().all()
+
+    @app.get("/api/characters/{character_id}/messages/{mid}/explanation")
+    def explanation(character_id: str, mid: int):
+        lookup(character_id)
+        return read_explanation(db,character_id,mid)
 
     @app.get("/api/messages")
     @app.get("/api/characters/{character_id}/messages")

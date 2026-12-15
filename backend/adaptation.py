@@ -43,11 +43,16 @@ def settings(conn,key):
     return (row.generation,values | json.loads(row.settings)) if row else (0,values)
 
 
+def topic_groups(values):
+    preferred = sorted(TOPICS,key=values.get,reverse=True)
+    return [t for t in preferred[:3] if values[t]>.3], [t for t in preferred if values[t]<=.3]
+
+
 def guidance(values, *, initiative=False):
     style = ", ".join(f"{label} {values[p]:.2f}" for p,label in LABELS.items())
-    preferred = sorted(TOPICS,key=values.get,reverse=True)
-    favorite = ", ".join(f"{t} {values[t]:.2f}" for t in preferred[:3] if values[t]>.3)
-    avoid = ", ".join(t for t in preferred if values[t]<=.3)
+    high, low = topic_groups(values)
+    favorite = ", ".join(f"{t} {values[t]:.2f}" for t in high)
+    avoid = ", ".join(low)
     base = (f"Стиль 0–1 в рамках характера и настроения. {style}. Длина от фразы до деталей. "
             f"Ближе темы: {favorite}. Не начинай: {avoid or 'нет ограничений'}.")
     if initiative:
@@ -90,6 +95,8 @@ def apply(conn,key,source,reason,mid=None,changes=None,rating=None):
             if source=="feedback":
                 explanation = CONFIG["reasons"][reason][0] if reason else (
                     "Понравилась тема" if rating==1 else "Оценка изменена" if rating else "Оценка отменена")
+                if rating and p not in changes:
+                    explanation = "Предыдущая оценка заменена"
             sql("""INSERT INTO adaptation_history
                 (character_id,generation,parameter,source,previous,current,reason,message_id)
                 VALUES (?,?,?,?,?,?,?,?)""",(key,generation,p,source,old[p],value,explanation,mid))

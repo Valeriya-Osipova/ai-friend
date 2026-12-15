@@ -44,6 +44,9 @@ def test_parallel(tmp_path):
         future = pool.submit(client.post, URL, json=data)
         assert started.wait(5)
         assert client.get(URL).json()[0]["status"] == "pending"
+        assert client.get("/api/characters/sofia/life").status_code == 200
+        assert client.post("/api/characters/sofia/advance",
+                           json=dict(hours=1,request_id=str(uuid4()))).status_code == 409
         assert client.post(URL, json=data).status_code == 409
         release.set()
         assert future.result().status_code == 200

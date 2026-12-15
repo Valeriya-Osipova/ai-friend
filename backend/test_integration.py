@@ -142,6 +142,9 @@ def test_echo_one_call_per_turn(tmp_path, offline):
             assert pair[1]["parts"] == ["поздно лёг"]
         history = json.loads(offline.call_args.args[0].content)["input"]
         assert history[-2] == {"role":"assistant","content":line}
+        explanation = client.get(f"{path}/{pair[1]['id']}/explanation").json()
+        assert "Характер" in explanation["sections"]
+        assert "instructions" not in str(explanation) and "fake-only" not in str(explanation)
         assert offline.call_count == 2
 
 

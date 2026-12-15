@@ -68,6 +68,10 @@ async function check(browser,width){
     assert.deepEqual(bubbles.slice(-3).map(s=>s.split('Марк ·')[0].trim()),
       ['думаю да','а ты давно ищешь?','мне тоже скоро придётся, пока вообще не представляю как'])
     assert.equal(await chat.locator('article').count(),count+6)
+    const lastThree=chat.locator('article.assistant')
+    assert.equal(await lastThree.nth(-3).locator('.info').count(),0)
+    assert.equal(await lastThree.nth(-2).locator('.info').count(),0)
+    assert.equal(await lastThree.last().locator('.info').count(),1)
   }
   await checkParts()
   await input.fill('черновик Марка')
