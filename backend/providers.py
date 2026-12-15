@@ -1,4 +1,5 @@
 import logging
+import re
 from datetime import datetime, timezone
 from time import perf_counter
 from typing import Protocol
@@ -11,8 +12,37 @@ from errors import Failure
 from emotions import demo
 from life import reply as life_reply
 from memory import demo_memory
-from schemas import ChatResult, AdaptationSignal
+from schemas import ChatResult, AdaptationSignal, clean_punctuation
 from adaptation import demo as demo_style, topics
+
+
+def without_echo(result: ChatResult, context: ChatContext) -> ChatResult:
+    """Сравниваем только ответы персонажа. Короткие реакции можно повторять."""
+    if context.news or not context.history:
+        return result
+    request = context.history[-1]["content"]
+    if not context.initiative and re.search(
+            r"\b(?:повтори\w*|напомни\w*|процитируй|ещ[её] раз|дословно)\b", request, re.I):
+        return result
+
+    def key(text):
+        return " ".join(normalize(clean_punctuation(text)).split())
+
+    replies = [row["content"] for row in context.history if row["role"] == "assistant"][-2:]
+    seen = {key(piece) for reply in replies for piece in [reply, *reply.splitlines()]}
+    parts = []
+    for part in result.messages:
+        value = key(part)
+        if len(value) >= 16 and len(value.split()) >= 3 and value in seen:
+            continue
+        parts.append(part)
+        seen.add(value)
+    if len(parts) == len(result.messages):
+        return result
+    # При полном дубле не придумываем ответ или обещание за персонажа.
+    # Факты о собеседнике сохраняются, о вырезанном ответе нет.
+    facts = [fact for fact in result.memory_candidates if fact.subject in ("user","third_party")]
+    return result.model_copy(update={"messages": parts or ["…"], "memory_candidates": facts})
 
 
 class ChatProvider(Protocol):
@@ -154,7 +184,7 @@ class OpenAIProvider:
             result = ChatResult.model_validate(response.output_parsed)
             attempt["status"] = "success"
             self.state, self.detail = "connected", "OpenAI успешно ответил."
-            return result
+            return without_echo(result, context)
         except Failure:
             raise
         except self.sdk.APITimeoutError:

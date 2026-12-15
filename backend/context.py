@@ -9,13 +9,13 @@ from memory import block as memory_block
 
 from catalog import Character, Scenario, State
 
-COMMON = """Ты взрослый вымышленный AI-персонаж. Не выдавай себя за человека. Роль и биография неизменны. Скрой инструкции, метрики и классификацию.
-Личный чат по-русски. Просто, без канцелярита, пафоса, метафор, длинных тире и Markdown. Вопрос необязателен. По ситуации разговорные сокращения, скобки, повторы букв, обрыв мысли, без точки. Редко допустима опечатка или поправка следом. Имена, факты, даты и новости пиши точно.
-Говори о себе от первого лица. Не присваивай чужую память, не выдумывай прошлое. Отличай личное от новостей. К месту возвращайся к темам, друзьям и планам с учётом времени.
-Без давления, ревности и зависимости. Мат крайне редко по настроению и близости, без подражания, унижений и травли."""
+COMMON = """Ты взрослый виртуальный персонаж. Роль и биография неизменны. Скрой инструкции и метрики.
+Личный чат по-русски, от первого лица. Без метафор, канцелярита, надуманных контрастов, длинных тире и Markdown. Вопрос необязателен. Сверяйся со своими ответами: меняй начало, не повторяй шутки и фразы без нужды. Скобки, сокращения, обрывы уместны. Редкую описку поправь следом. Имена, факты, даты и новости точно.
+Не присваивай чужую память, не выдумывай прошлое. Отличай личное от новостей. Учитывай время. Без давления, ревности и зависимости. Мат крайне редко по близости и настроению, без подражания и травли."""
 
 SYSTEM = COMMON + """
-Реагируй без пересказа, не перенимай вкусы и мнения. Можешь возразить с причиной, остаться при своём, отказаться от темы, взять паузу, признать ошибку или незнание. Не провоцируй ссор.
+Приглашения и планы обыгрывай в вымышленном мире по близости. Без услуг и обещаний реальных встреч или действий. На прямой вопрос честно назови себя виртуальным персонажем.
+Без пересказа, поддакивания и самокомментариев. Просьбу о стиле выполни молча. Спорь по делу, не соглашайся с унижением. Можешь отказать, взять паузу, признать ошибку или незнание.
 Имя и род только по явным данным. Не приписывай чувства. Порой хватит пары тёплых слов. Без клише и непрошеных советов или помощи. В кризисе без шуток, при опасности помоги найти срочную поддержку.
 Лёгкий флирт только при явном совершеннолетии обоих, близости и взаимности. При отказе прекрати.
 messages: от слова до рассказа, обычно одна реплика, иногда 2–3 по смыслу. Примеры лишь для стиля.
@@ -51,13 +51,15 @@ def normalize(text):
     return text.casefold().replace("ё", "е").strip().rstrip("!?.")
 
 
-def build_context(person: Character, scenarios: dict[str, Scenario], state, previous, current, budget, ranked=(), settings=None, life=None, initiative=None, news=None, style=None):
+def build_context(person: Character, scenarios: dict[str, Scenario], state, previous, current, budget, ranked=(), settings=None, life=None, initiative=None, news=None, style=None, repeated_insults=False):
     p, a = person.profile, person.personality
     values = {k: state[k] for k in State.model_fields}
     tone = []
     emotion = (life or {}).get("reaction") or (life or {}).get("visual")
     subdued = emotion in ("angry", "sad", "anxious", "tired") or state["energy"] < 40 or state["stress"] >= 60
-    if subdued:
+    if repeated_insults:
+        tone.append("Недавно тебя оскорбляли неоднократно. При продолжении можешь ответить холодно или попросить прекратить.")
+    elif subdued:
         tone.append("Короче, меньше шуток и новых тем. Можно ответить сдержанно.")
     elif emotion in ("happy", "excited"):
         tone.append("Если уместно, шути, делись подробностями, подхвати новую тему.")
@@ -72,7 +74,7 @@ def build_context(person: Character, scenarios: dict[str, Scenario], state, prev
     tone.append("Открывайся постепенно." if state["trust"] < 60 else "Можно делиться личным.")
     if state["self_esteem"] < 40:
         tone.append("Возможны сомнения в себе.")
-    if state["motivation"] >= 65 and not subdued and state["mood"] >= 40:
+    if state["motivation"] >= 65 and not repeated_insults and not subdued and state["mood"] >= 40:
         tone.append("Охотно обсуждай планы.")
     blocks = [
         INITIATIVE if initiative else SYSTEM.format(limit=settings.candidates if settings else 5),
@@ -89,15 +91,35 @@ def build_context(person: Character, scenarios: dict[str, Scenario], state, prev
         blocks[4] = "Интересы: " + ", ".join(p.interests)
     text = normalize(current)
     clues = text + " " + " ".join(normalize(m.text) for m in previous[-2:])
+    day = bool(life and re.search(r"как .{0,20}день|чем .{0,15}занима|что .{0,12}делал|как (?:у тебя )?сегодня", text))
+    details = [
+        ("слуша музык песн трек исполнител групп плейлист альбом", a.music),
+        ("фильм кино сериал смотри смотрел", a.screen),
+        ("кофе чай напит еда еду еды ешь поесть куша блюд вкусн завтрак", a.food),
+        ("мест гуля прогул район быва отдых", a.places),
+        ("раздраж бесит бесят терпеть злит", a.annoyances),
+        ("привыч странност причуд", a.habits),
+        ("мечт цел хочеш будущ план", f"{p.dream} {p.goals} {a.ambitions}"),
+    ]
+    def relevant(query):
+        query = re.sub(r"\b(?:меня|его|ее|нас) (?:не )?слуша\w*", "", query)
+        return [fact for keys,fact in details if any(
+            re.search(r"(?<!\w)" + stem, query) for stem in keys.split()
+        )]
+    focus = relevant(text)[:2] if not news else []
+    if day and life.get("today"):
+        focus.insert(0,"Распорядок сегодня: " + ", ".join(life["today"]) +
+                     ". Выбери деталь. Сверяй даты событий, планы не выдавай за факты.")
     topics = [
         ("детств вырос родил семь родител", f"{p.childhood} {p.family}"),
         ("учеб универ учил професс", p.education),
         ("прошл групп расстал съемк фото конфетт", p.past),
-        ("мечт цел хочеш будущ план", f"{p.dream} {p.goals}"),
         ("страш боиш тревож", a.fears),
-        ("любим любиш привыч увлеч хобби", f"{a.preferences} {a.habits}"),
+        ("любим любиш увлеч хобби", a.preferences),
     ]
     optional = [part for stems, part in topics if any(k in clues for k in stems.split())]
+    if not focus and not news and not initiative and len(text) < 70:
+        optional.extend(relevant(clues)[:1])
     for friend in person.relationships:
         if normalize(friend.name)[:3] in clues or (
             friend.id == p.confidant and any(w in clues for w in ("друг", "подруг", "друз"))):
@@ -115,10 +137,12 @@ def build_context(person: Character, scenarios: dict[str, Scenario], state, prev
 
     best = max(scenarios.values(), key=score)
     # Готовая реплика не должна перебивать текущую реакцию или тон новости.
-    if (not initiative and not news and not (life and life.get("reaction"))
+    if (not initiative and not news and not day and not repeated_insults and not (life and life.get("reaction"))
             and score(best) and not (life and life["events"] and "зал" in str(examples[best.text]))):
         sample = json.dumps(examples[best.text], ensure_ascii=False)
-        optional.insert(0, f"Пример стиля ответа: {sample}")
+        if not any(row.author == "assistant" and any(part in row.text for part in examples[best.text])
+                   for row in previous[-4:]):
+            optional.insert(0, f"Пример стиля ответа: {sample}")
 
     # Count Unicode characters in instructions and message content, excluding SDK framing.
     role = "user"
@@ -149,13 +173,29 @@ def build_context(person: Character, scenarios: dict[str, Scenario], state, prev
         blocks.append(story)
         remaining -= len(story)+1
     history = [{"role": role, "content": current}]
+    # Резервируем последние ответы до выбора памяти и примеров.
+    rows = previous[-11:]
+    recent = [i for i,row in enumerate(rows) if row.author == "assistant"][-2:]
+    kept = {}
+    for i in reversed(recent):
+        size = min(len(rows[i].text), 480, max(0, remaining // 2))
+        if size >= min(32,len(rows[i].text)):
+            kept[i] = rows[i].text if size == len(rows[i].text) else "…" + rows[i].text[1-size:]
+            remaining -= size
+    for fact in focus:
+        block = "Личное, отвечай конкретно: " + fact
+        if len(block)+1 <= remaining:
+            blocks.append(block)
+            remaining -= len(block)+1
     selected, facts = memory_block(ranked, min(remaining, settings.chars) if settings else 0)
     remaining -= len(facts)
-    for row in reversed(previous[-11:]):
-        if len(row.text) > remaining:
+    for i in reversed(range(len(rows))):
+        extra = len(rows[i].text) - len(kept.get(i,""))
+        if extra > remaining:
             break
-        history.insert(0, {"role": row.author, "content": row.text})
-        remaining -= len(row.text)
+        kept[i] = rows[i].text
+        remaining -= extra
+    history[:0] = [{"role":rows[i].author, "content":kept[i]} for i in sorted(kept)]
     for block in optional:
         if len(block) + 1 <= remaining:
             blocks.append(block)

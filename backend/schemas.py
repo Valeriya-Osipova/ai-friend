@@ -114,16 +114,23 @@ _REACTION = re.compile(
 )
 
 
+def _prose(text: str) -> str:
+    text = _REACTION.sub(r"\1, ", text)
+    # Только границы русских фраз. Не трогаем диапазоны, названия и дефисы.
+    text = re.sub(r"\b(я|ты|он|она|мы|вы|они) +[—–] +(?=[а-яё])", r"\1 ", text, flags=re.I)
+    return re.sub(r"(?<=[а-яё]) *[—–] *(?=[а-яё])", ", ", text)
+
+
 def clean_punctuation(text: str) -> str:
     if not _DASH.search(text):
         return text
     result = []
     start = 0
     for match in _PROTECTED.finditer(text):
-        result.append(_REACTION.sub(r"\1, ", text[start:match.start()]))
+        result.append(_prose(text[start:match.start()]))
         result.append(match.group())
         start = match.end()
-    result.append(_REACTION.sub(r"\1, ", text[start:]))
+    result.append(_prose(text[start:]))
     cleaned = "".join(result)
     if _DASH.search(_PROTECTED.sub("", cleaned)):
         # A blind substitution can reverse meaning. Never log the message.

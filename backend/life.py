@@ -83,7 +83,10 @@ class Life:
         runtime = clock(conn,key)
         reaction = active_reaction(runtime,game)
         local = game.astimezone(self.zone)
+        schedule = self.rules["weekend" if local.weekday() >= 5 else "weekday"]
+        today = [f"{h}:00 {schedule[str(h)]}" for h in sorted(map(int,schedule)) if h <= local.hour]
         return dict(level=level, reaction=reaction, visual=runtime.visual, zone=self.person.profile.timezone, local=local.isoformat(), activity=self.activity(local), events=list(events.values()),
+                    today=today,
                     complete=self.rules["events"][-1]["id"] in events)
 
 

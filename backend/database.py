@@ -50,11 +50,13 @@ class Database:
             return dict(conn.execute(select(self.states).where(
                 self.states.c.character_id == key)).mappings().one())
 
-    def history(self, key, before=None, limit=50):
+    def history(self, key, before=None, limit=50, *, sent_only=False):
         m = self.messages
         query = select(m).where(m.c.character_id == key).order_by(m.c.id.desc()).limit(limit)
         if before is not None:
             query = query.where(m.c.id < before)
+        if sent_only:
+            query = query.where(m.c.status == "sent")
         with self.engine.connect() as conn:
             return conn.execute(query).mappings().all()[::-1]
 

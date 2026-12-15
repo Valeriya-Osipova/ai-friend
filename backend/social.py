@@ -131,6 +131,7 @@ def initiate(service,mode):
         if not choice:
             return
         source, text = choice
+        floor = db.memory.floor(conn,key)
         _, style = read_style(conn,key)
         news = None
         if source.startswith("news:"):
@@ -141,14 +142,16 @@ def initiate(service,mode):
         sql("UPDATE social SET last_step=(SELECT max(rowid) FROM time_steps WHERE character_id=?) WHERE character_id=?",(key,key))
     from context import build_context
     state = db.state(key)
-    ctx = build_context(service.person, service.scenarios, state, [], text, service.budget,
+    previous = [m for m in db.history(key,limit=6,sent_only=True)
+                if m.id > floor and m.author == "assistant"][-2:]
+    ctx = build_context(service.person, service.scenarios, state, previous, text, service.budget,
                         life=life, news=news, initiative=source.partition(":")[0], style=style)
     ctx.initiative = text
     parts = None
     try:
         result = ChatResult.model_validate(service.provider.generate(ctx))
         messages, news_id = checked(result,ctx)
-        if news and not news_id:
+        if (news and not news_id) or messages == ["…"]:
             return
         parts = [clean_punctuation(part) for part in messages]
     finally:

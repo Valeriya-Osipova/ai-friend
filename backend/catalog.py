@@ -55,6 +55,12 @@ class Personality(Record):
     fears: str
     boundaries: str
     preferences: str
+    music: str
+    screen: str
+    food: str
+    places: str
+    annoyances: str
+    ambitions: str
     habits: str
     style: str
 

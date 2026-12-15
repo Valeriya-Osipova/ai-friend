@@ -24,7 +24,7 @@ def test_invalid_parts(bad):
 def test_protected_punctuation(dash):
     raw = f'Ого {dash} как-то так. «Ого {dash} да» "да {dash} ну" -12 https://example.org/a--b?q=что-нибудь'
     assert clean_punctuation(raw) == raw.replace(f"Ого {dash} как", "Ого, как")
-    for value in ("по-моему, что-нибудь", "5–10", "−20", "я — за", "> да — нет", "да — -12"):
+    for value in ("по-моему, что-нибудь", "5–10", "−20", "Кино — Группа крови", "> да — нет", "да — -12"):
         assert clean_punctuation(value) == value
 
 

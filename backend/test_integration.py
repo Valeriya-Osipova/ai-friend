@@ -124,6 +124,27 @@ def test_sdk_context_usage(tmp_path, offline, parts):
         assert conn.execute("select message_id from ai_requests order by id").fetchall() == [(1,), (3,)]
 
 
+def test_echo_one_call_per_turn(tmp_path, offline):
+    line = "у меня сегодня просто сонный вид"
+    def respond(request):
+        result = {"messages": [line] if offline.call_count == 1 else [line, "поздно лёг"]}
+        return httpx.Response(200, json={
+            "id":"resp_1","object":"response","model":"test-model","status":"completed",
+            "output":[{"type":"message","role":"assistant","status":"completed",
+                       "content":[{"type":"output_text","text":json.dumps(result),"annotations":[]}]}]})
+    offline.side_effect = respond
+    with TestClient(create_app(tmp_path/"echo.db")) as client:
+        path = "/api/characters/mark/messages"
+        client.post(path,json=payload("Устал?")).raise_for_status()
+        second = payload("ахах")
+        for _ in range(2):
+            pair = client.post(path,json=second).json()
+            assert pair[1]["parts"] == ["поздно лёг"]
+        history = json.loads(offline.call_args.args[0].content)["input"]
+        assert history[-2] == {"role":"assistant","content":line}
+        assert offline.call_count == 2
+
+
 @pytest.mark.parametrize("key", ["mark","sofia"])
 def test_criticism_after_praise(tmp_path,offline,key):
     path = "/api/characters/" + key
