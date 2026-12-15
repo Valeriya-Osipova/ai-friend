@@ -84,7 +84,7 @@ class Database:
                                                created_at=now(), status="pending"))
             return self._pair(conn, key, uid)
 
-    def finish(self, user, parts, error, attempt, candidates, selected, person, signal, news_id=None, preferences=(), life=None, snapshot=None):
+    def finish(self, user, parts, error, attempt, candidates, selected, person, signal, news_id=None, preferences=(), life=None, snapshot=None, plan=None, analysis_attempt=None):
         m = self.messages
         with self.engine.begin() as conn:
             conn.execute(m.update().where(m.c.id == user.id).values(
@@ -93,16 +93,21 @@ class Database:
                 conn.execute(m.insert().values(character_id=user.character_id, client_message_id=user.client_message_id,
                     author="assistant", news_id=news_id, text="\n".join(parts), parts=parts, created_at=now(), status="sent"))
                 answer = self._pair(conn, user.character_id, user.client_message_id)[1]
-                self.memory.commit(conn, user, answer, candidates, selected, person)
                 # За время ожидания модели мог наступить срок сюжетного события.
                 at = None
                 if life:
                     at = datetime.fromisoformat(life.sync_in(conn)["local"]).astimezone(timezone.utc)
-                apply_event(self, conn, person, "conversation", user.client_message_id,
-                            user=user, signal=signal, at=at)
-                relationship(conn,user.character_id,user)
-                signals(conn,user,preferences)
+                if plan:
+                    plan.persist(self,conn,person,answer,selected,at)
+                else:
+                    self.memory.commit(conn, user, answer, candidates, selected, person)
+                    apply_event(self, conn, person, "conversation", user.client_message_id,
+                                user=user, signal=signal, at=at)
+                    relationship(conn,user.character_id,user)
+                    signals(conn,user,preferences)
                 save(conn,answer.id,snapshot,user,memories=selected)
+            if analysis_attempt:
+                conn.execute(self.requests.insert().values(message_id=user.id, **analysis_attempt))
             if attempt:
                 conn.execute(self.requests.insert().values(message_id=user.id, **attempt))
             return self._pair(conn, user.character_id, user.client_message_id)

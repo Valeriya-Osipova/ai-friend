@@ -55,6 +55,8 @@ def test_parallel(tmp_path):
 @pytest.mark.parametrize("error,reason", [(401,"ключ"),(429,"лимит"),(503,"недоступен"),
     ("timeout","истекло"),("refusal","отказалась"),("schema","формат")])
 def test_adapter(tmp_path, monkeypatch, error, reason):
+    from test_integration import analysis
+    monkeypatch.setenv("CHAT_MODE", "openai")
     monkeypatch.setenv("OPENAI_API_KEY", "dummy")
     provider = OpenAIProvider()
     request = httpx.Request("POST", "https://example.invalid")
@@ -72,7 +74,8 @@ def test_adapter(tmp_path, monkeypatch, error, reason):
         assert response.status_code == 502 and reason in response.json()["detail"]
         assert client.get(URL).json()[0]["status"] == "failed"
         parse.side_effect = None
-        parse.return_value = Obj(output=[], output_parsed=ChatResult(messages=["Да"]))
+        parse.side_effect = lambda **kw: Obj(output=[],output_parsed=analysis()
+            if kw["text_format"].__name__=="Analysis" else dict(messages=["Да"],news_id=None))
         assert len(client.post(URL, json=data).json()) == len(client.get(URL).json()) == 2
         for i in range(7):
             client.post(URL, json=payload(str(i)))

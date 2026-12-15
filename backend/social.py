@@ -24,6 +24,8 @@ def relationship(conn, key, message=None):
         WHERE u.character_id=? AND u.author='user' AND a.author='assistant'
         AND u.status='sent' AND a.status='sent'""", (key,))
     unique = {" ".join(re.findall(r"[а-яa-z]+", text.casefold().replace("ё","е"))) for text, in texts}
+    if message:
+        unique.add(" ".join(re.findall(r"[а-яa-z]+", message.text.casefold().replace("ё","е"))))
     count = sum(len(t)>=4 and t not in ("привет","пока","спасибо","здравствуй","ахаха") for t in unique)
     trust = sql("SELECT trust FROM character_state WHERE character_id=?", (key,)).scalar()
     current = 0

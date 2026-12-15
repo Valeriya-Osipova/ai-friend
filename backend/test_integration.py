@@ -11,6 +11,23 @@ from main import create_app
 from test_chat import URL, payload
 
 
+def analysis(**changes):
+    return dict(emotions=[dict(type="neutral",target="unknown",intensity="low",evidence="")],
+                facts=[],preferences=[],intent="chat",recall=[]) | changes
+
+
+def response_json(result):
+    return httpx.Response(200,json={
+        "id":"resp_1","object":"response","model":"test-model","status":"completed",
+        "output":[{"type":"message","role":"assistant","status":"completed",
+                   "content":[{"type":"output_text","text":json.dumps(result),"annotations":[]}]}],
+        "usage":{"input_tokens":8,"output_tokens":4,"total_tokens":12}})
+
+
+def analyzing(request):
+    return json.loads(request.content)["text"]["format"]["name"]=="Analysis"
+
+
 @pytest.fixture
 def offline(monkeypatch):
     monkeypatch.setenv("CHAT_MODE", "openai")
@@ -43,10 +60,12 @@ def test_no_key(tmp_path, offline, monkeypatch):
 def test_offline_restart(tmp_path, offline, monkeypatch):
     path = tmp_path/"chat"
     monkeypatch.setenv("CHAT_MODE", "demo")
+    monkeypatch.setenv("OPENAI_API_KEY", "")
     with TestClient(create_app(path)) as client:
         assert state(client) == "demo"
         pair = client.post(URL, json=payload()).json()
         assert client.get("/api/usage").json() == []
+    monkeypatch.setenv("OPENAI_API_KEY", "fake-only")
     monkeypatch.setenv("CHAT_MODE", "openai")
     with TestClient(create_app(path)) as client:
         assert client.get(URL).json() == pair
@@ -93,41 +112,42 @@ def test_demo_without_credentials(tmp_path, monkeypatch):
 @pytest.mark.parametrize("parts", [["Да"], ["да", "вроде"], ["ну", "не знаю", "а ты?"]])
 def test_sdk_context_usage(tmp_path, offline, parts):
     path = tmp_path/"chat"
-    offline.side_effect = lambda request: httpx.Response(200, json={
-        "id":"resp_1", "object":"response", "model":"test-model", "status":"completed",
-        "output":[{"type":"message","role":"assistant","status":"completed",
-                   "content":[{"type":"output_text","text":json.dumps({"messages":parts}),"annotations":[]}]}],
-        "usage":{"input_tokens":8,"output_tokens":4,"total_tokens":12}
-    })
+    offline.side_effect = lambda request: response_json(analysis() if analyzing(request)
+                                                        else dict(messages=parts,news_id=None))
     with TestClient(create_app(path)) as client:
         data = payload("уникальная строка")
         for item in (payload("раньше"), data, data):
             result = client.post(URL, json=item)
             assert result.status_code == 200
             assert result.json()[1]["parts"] == parts
-        assert offline.call_count == 2 and state(client) == "connected"
+        assert offline.call_count == 4 and state(client) == "connected"
+        first = json.loads(offline.call_args_list[0].args[0].content)
+        assert first["max_output_tokens"]==900 and first["store"] is False
+        assert first["text"]["format"]["schema"]["required"]==["emotions","facts","preferences","intent","recall"]
         req = offline.call_args.args[0]
         body = json.loads(req.content)
         assert req.extensions["timeout"]["read"] == 7
         assert body["max_output_tokens"] == 123 and body["store"] is False
         assert body["text"]["format"]["type"] == "json_schema"
         schema = body["text"]["format"]["schema"]
-        assert schema["required"] == ["messages","emotional_signal","news_id","memory_candidates","adaptation_signals"]
+        assert schema["required"] == ["messages","news_id"]
         assert schema["properties"]["messages"]["maxItems"] == 3
         assert data["text"] not in body["instructions"] and "София" in body["instructions"]
         assert [x["content"] for x in body["input"]] == ["раньше", "\n".join(parts), data["text"]]
         stats, = client.get("/api/usage").json()
-        assert stats["requests"] == 2 and stats["model"] == "test-model"
-        assert [stats[x+"_tokens"] for x in ("input","output","total")] == [16,8,24]
+        assert stats["requests"] == 4 and stats["model"] == "test-model"
+        assert [stats[x+"_tokens"] for x in ("input","output","total")] == [32,16,48]
         assert stats["avg_duration_ms"] >= 0
     with sqlite3.connect(path) as conn:
-        assert conn.execute("select message_id from ai_requests order by id").fetchall() == [(1,), (3,)]
+        assert conn.execute("select message_id from ai_requests order by id").fetchall() == [(1,), (1,), (3,), (3,)]
 
 
-def test_echo_one_call_per_turn(tmp_path, offline):
+def test_echo_one_generation_per_turn(tmp_path, offline):
     line = "у меня сегодня просто сонный вид"
     def respond(request):
-        result = {"messages": [line] if offline.call_count == 1 else [line, "поздно лёг"]}
+        if analyzing(request):
+            return response_json(analysis())
+        result = {"news_id":None,"messages": [line] if offline.call_count == 2 else [line, "поздно лёг"]}
         return httpx.Response(200, json={
             "id":"resp_1","object":"response","model":"test-model","status":"completed",
             "output":[{"type":"message","role":"assistant","status":"completed",
@@ -145,7 +165,7 @@ def test_echo_one_call_per_turn(tmp_path, offline):
         explanation = client.get(f"{path}/{pair[1]['id']}/explanation").json()
         assert "Характер" in explanation["sections"]
         assert "instructions" not in str(explanation) and "fake-only" not in str(explanation)
-        assert offline.call_count == 2
+        assert offline.call_count == 4
 
 
 @pytest.mark.parametrize("key", ["mark","sofia"])
@@ -157,17 +177,12 @@ def test_criticism_after_praise(tmp_path,offline,key):
             ("Если честно, мне кажется, у тебя нет таланта к фотографии",
              "constructive_criticism","medium",{"neutral","sad"}),
         ]:
-            result = dict(messages=["Понимаю"],emotional_signal=dict(
-                type=kind, intensity=intensity, evidence=text))
-            offline.return_value = httpx.Response(200,json={
-                "id":"resp_1","object":"response","model":"test-model","status":"completed",
-                "output":[{"type":"message","role":"assistant","status":"completed",
-                           "content":[{"type":"output_text","text":json.dumps(result),"annotations":[]}]}]})
-            offline.side_effect = None
+            result = analysis(emotions=[dict(target="character",type=kind, intensity=intensity, evidence=text)])
+            offline.side_effect = [response_json(result),response_json(dict(messages=["Понимаю"],news_id=None))]
             response = client.post(path+"/messages?emotions=true",json=payload(text))
             response.raise_for_status()
             assert response.json()["emotions"]["immediate_reaction"] in expected
             event = client.get(path+"/emotion-events").json()[0]
             assert event["event_type"] == kind and event["intensity"] == intensity
             assert event["immediate_reaction"] in expected
-        assert offline.call_count == 2
+        assert offline.call_count == 4

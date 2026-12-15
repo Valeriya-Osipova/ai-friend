@@ -106,17 +106,21 @@ def recent(conn,key):
     return [card(r) for r in rows]
 
 
-def select_news(db,user,previous):
+def select_news(db,user,previous,intent=None):
     key = user.character_id
     target = user.news_id
+    if not target and intent and intent not in ("news","follow_news"):
+        return None
     follow = FOLLOW.search(user.text) or re.search(r"по этой новости|об этой новости|что это значит|как считаешь|твоё мнение",user.text,re.I)
-    if not target and follow and not re.search("последн|другую|новую|ещ[её] одну",user.text,re.I):
+    if not target and (intent=="follow_news" or (not intent and follow)) and not re.search("последн|другую|новую|ещ[её] одну",user.text,re.I):
         target = next((r.news_id for r in reversed(previous[-4:]) if r.author=="assistant" and r.news_id),None)
     if target:
         with db.engine.connect() as conn:
             row = conn.exec_driver_sql("SELECT * FROM news WHERE character_id=? AND id=?",(key,target)).mappings().first()
             return [card(row)] if row else []
-    if not ASK.search(user.text):
+    if intent=="follow_news":
+        return []
+    if intent!="news" and not ASK.search(user.text):
         return None
     if ((key=="sofia" and re.search("петербург|питер",user.text,re.I))
             or (key=="mark" and "барселон" in user.text.lower())):

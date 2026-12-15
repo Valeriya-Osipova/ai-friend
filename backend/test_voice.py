@@ -35,7 +35,8 @@ def test_voice_and_boundaries(speaker):
     assert "Вопрос необязателен" in prompt and "задай один" not in prompt
     assert "совершеннолетии обоих" in prompt and "При отказе прекрати" in prompt
     assert "В кризисе" in prompt and "Не приписывай чувства" in prompt
-    assert "emotional_signal" in prompt and "adaptation_signals" in prompt
+    assert "emotional_signal" not in prompt and "adaptation_signals" not in prompt
+    assert "учитывают текущую реплику" in prompt
     assert ctx.history == [{"role":"user", "content":"О чём ты мечтаешь?"}]
 
 
@@ -57,7 +58,8 @@ def test_proactive_context(speaker):
     assert "Близкие друзья" in close.instructions
     assert "Незнакомцы" in compose().instructions
     assert "от первого лица" in close.instructions
-    assert "adaptation_signals=[]" in close.instructions
+    assert "adaptation_signals" not in close.instructions
+    assert "Не добавляй событий" in close.instructions
     assert "increase/decrease" not in close.instructions
     assert close.history[0]["role"] == "developer"
     assert person.personality.style in close.instructions

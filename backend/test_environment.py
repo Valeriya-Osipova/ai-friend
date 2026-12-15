@@ -2,6 +2,20 @@ import config
 from providers import select_provider
 
 
+def test_auto_mode(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "ROOT", tmp_path / "backend")
+    monkeypatch.delenv("CHAT_MODE", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    for mode in ("", "CHAT_MODE=demo\n"):
+        (tmp_path / ".env").write_text(mode + "OPENAI_API_KEY=fake-only\n")
+        assert select_provider().mode == "demo"
+        monkeypatch.setenv("OPENAI_API_KEY", "   ")
+        assert select_provider().mode == "demo"
+        monkeypatch.delenv("OPENAI_API_KEY")
+    monkeypatch.setenv("CHAT_MODE","openai")
+    assert select_provider().mode == "openai"
+
+
 def test_precedence(tmp_path, monkeypatch):
     folder = tmp_path / "backend"
     folder.mkdir()

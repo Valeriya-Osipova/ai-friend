@@ -19,14 +19,19 @@ class Settings(BaseModel):
     model: str = Field(default="gpt-4.1-mini", pattern=r"^[a-zA-Z0-9._:-]{1,160}$")
     timeout: float = Field(default=25, gt=0, allow_inf_nan=False)
     max_tokens: int = Field(default=300, ge=16)
+    analysis_tokens: int = Field(default=900, ge=128)
+    diagnostics: bool = False
 
     @classmethod
     def read(cls):
         env = environment()
-        if env.get("CHAT_MODE", "demo") == "demo":
+        key = (env.get("OPENAI_API_KEY") or "").strip()
+        mode = env.get("CHAT_MODE", "demo")
+        if mode == "demo":
             return cls()
-        return cls(mode=env.get("CHAT_MODE", "demo"),
-                   key=(env.get("OPENAI_API_KEY") or "").strip(),
+        return cls(mode=mode, key=key,
+                   analysis_tokens=env.get("OPENAI_ANALYSIS_TOKENS", "900"),
+                   diagnostics=env.get("SIGNAL_DIAGNOSTICS", "false"),
                    model=env.get("OPENAI_MODEL", "gpt-4.1-mini"),
                    timeout=env.get("OPENAI_TIMEOUT", "25"),
                    max_tokens=env.get("OPENAI_MAX_OUTPUT_TOKENS", "300"))

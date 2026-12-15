@@ -133,23 +133,34 @@ def test_negative(client,text):
 
 
 def test_sdk_candidates(tmp_path,monkeypatch):
+    from test_integration import analysis
+    from semantic import Analysis
+    from pydantic import ValidationError
+    monkeypatch.setenv("CHAT_MODE","openai")
     monkeypatch.setenv("OPENAI_API_KEY","dummy")
     provider = OpenAIProvider()
     bad = fact("user","personal","Вася","Меня зовут Вася")
-    candidates = [bad,bad|{"category":"admin"},bad|{"character_id":"mark"},
-                  fact("user","relationship","Луна",DOG),fact("character","event","Я разбила любимую кружку")]
-    parse = Mock(return_value=SimpleNamespace(status="completed",output=[],
-        output_parsed={"messages":["Привет","Я разбила любимую кружку"],"memory_candidates":candidates},
-        usage=SimpleNamespace(input_tokens=12,output_tokens=25,total_tokens=37)))
+    bad.update(basis="direct",memory_key="name",correction=False)
+    for rejected in (bad|{"category":"admin"},bad|{"character_id":"mark"}):
+        with pytest.raises(ValidationError):
+            Analysis.model_validate(analysis(facts=[rejected]))
+    candidates = [bad,fact("user","relationship","Луна",DOG)|dict(memory_key="dog",basis="direct",correction=False)]
+    status="completed"
+    def respond(**kwargs):
+        result = analysis(facts=candidates if kwargs["input"][-1]["content"]==DOG else []) if kwargs["text_format"]==Analysis else dict(
+            messages=["Привет","Я разбила любимую кружку"],news_id=None)
+        return SimpleNamespace(status=status,output=[],output_parsed=result,
+            usage=SimpleNamespace(input_tokens=12,output_tokens=25,total_tokens=37))
+    parse = Mock(side_effect=respond)
     provider.client=SimpleNamespace(responses=SimpleNamespace(parse=parse))
     with TestClient(create_app(tmp_path/"chat",provider)) as api:
         reply=send(api,DOG)
-        assert len(reply["parts"])==2 and parse.call_count==1
+        assert len(reply["parts"])==2 and parse.call_count==2
         a,b = memories(api)
         assert a["subject"]=="character" and a["source_message_id"]==reply["id"]
         assert b["value"]=="Луна" and b["source_type"]=="user"
         assert api.patch(S+MEM+"/"+str(a["id"]),json={"value":"Я сменила профессию"}).status_code==422
-        assert api.get("/api/usage?character_id=sofia").json()[0]["total_tokens"]==37
+        assert api.get("/api/usage?character_id=sofia").json()[0]["total_tokens"]==74
         assert not api.get("/api/usage?character_id=mark").json()
         send(api,ASK)
         assert "Луна" in str(parse.call_args.kwargs["input"])
@@ -157,7 +168,7 @@ def test_sdk_candidates(tmp_path,monkeypatch):
         send(api,ASK)
         assert "Луна" not in str(parse.call_args.kwargs["input"])
         assert "Луна" not in parse.call_args.kwargs["instructions"]
-        parse.return_value.status="incomplete"
+        status="incomplete"
         before=memories(api)
         assert api.post(S+POST,json=payload(DOG)).status_code==502
         assert memories(api)==before

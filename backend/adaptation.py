@@ -55,11 +55,7 @@ def guidance(values, *, initiative=False):
     avoid = ", ".join(low)
     base = (f"Стиль 0–1 в рамках характера и настроения. {style}. Длина от фразы до деталей. "
             f"Ближе темы: {favorite}. Не начинай: {avoid or 'нет ограничений'}.")
-    if initiative:
-        return base
-    return (base + " Настройки важнее прошлых просьб. Разовую учти сейчас. "
-            "adaptation_signals: только последняя реплика, evidence дословно. "
-            "Устойчивые просьбы increase/decrease, разовая once, своя тема topic/interest, иначе [].")
+    return base if initiative else base + " Настройки важнее прошлых просьб. Разовую учти сейчас."
 
 
 def apply(conn,key,source,reason,mid=None,changes=None,rating=None):

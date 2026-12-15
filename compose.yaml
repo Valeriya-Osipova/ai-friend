@@ -4,8 +4,6 @@ services:
     volumes:
       - chat:/app/data
     env_file:
-      - path: ./backend/.env
-        required: false
       - path: ./.env
         required: false
     healthcheck:

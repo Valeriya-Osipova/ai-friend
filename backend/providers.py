@@ -14,6 +14,7 @@ from life import reply as life_reply
 from memory import demo_memory
 from schemas import ChatResult, AdaptationSignal, clean_punctuation
 from adaptation import demo as demo_style, topics
+from semantic import Analysis, Reply, trace
 
 
 def without_echo(result: ChatResult, context: ChatContext) -> ChatResult:
@@ -159,7 +160,14 @@ class OpenAIProvider:
             self._fail(attempt, "parameters", "Проверьте модель и поддержку параметров запроса.", "configuration_error")
         self._fail(attempt, "api_error", "Сервис модели недоступен.")
 
+    def analyze(self, context):
+        return self._request(context, Analysis)
+
     def generate(self, context):
+        reply = self._request(context, Reply)
+        return without_echo(ChatResult(**reply.model_dump()), context)
+
+    def _request(self, context, schema):
         if self.client is None:
             raise Failure(self.detail)
         context.attempt = attempt = dict(provider=self.mode, model=self.settings.model,
@@ -168,8 +176,9 @@ class OpenAIProvider:
         try:
             response = self.client.responses.parse(
                 model=self.settings.model, instructions=context.instructions,
-                input=context.history, text_format=ChatResult,
-                max_output_tokens=self.settings.max_tokens, store=False,
+                input=context.history, text_format=schema,
+                max_output_tokens=(self.settings.analysis_tokens if schema is Analysis
+                                   else self.settings.max_tokens), store=False,
             )
             usage = getattr(response, "usage", None)
             for field in ("input_tokens", "output_tokens", "total_tokens"):
@@ -181,17 +190,24 @@ class OpenAIProvider:
             if any(part.type == "refusal" for item in response.output
                    if item.type == "message" for part in item.content):
                 self._fail(attempt, "refusal", "Модель отказалась отвечать.", "connected")
-            result = ChatResult.model_validate(response.output_parsed)
+            result = schema.model_validate(response.output_parsed)
             attempt["status"] = "success"
             self.state, self.detail = "connected", "OpenAI успешно ответил."
-            return without_echo(result, context)
+            return result
         except Failure:
             raise
         except self.sdk.APITimeoutError:
             self._fail(attempt, "timeout", "Время ожидания ответа истекло.")
         except self.sdk.APIStatusError as exc:
             self._status_error(attempt, exc)
-        except (ValidationError, ValueError, self.sdk.APIResponseValidationError):
+        except ValidationError as exc:
+            for err in exc.errors(include_input=False,include_context=False):
+                group = next((k for k in ("emotions","facts","preferences") if k in err["loc"]), "object")
+                trace(self.settings.diagnostics,stage=schema.__name__,group=group,
+                      structure="missing" if len(err["loc"])==1 and err["type"] in ("missing","too_short") else "invalid")
+            self._fail(attempt, "schema", "Неверный формат ответа модели.")
+        except (ValueError, self.sdk.APIResponseValidationError):
+            trace(self.settings.diagnostics,stage=schema.__name__,structure="invalid")
             self._fail(attempt, "schema", "Неверный формат ответа модели.")
         except Exception:
             self._fail(attempt, "network", "Нет связи с моделью.")

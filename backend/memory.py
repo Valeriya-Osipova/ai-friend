@@ -23,6 +23,10 @@ ALIASES = {
     "shared_memory": "обсуждали вместе",
     "emotional_event": "переживания",
     "career": "учеба работа",
+    "work_city": "где работаю работа город",
+    "location": "где сейчас нахожусь страна",
+    "experience": "стаж опыт сколько лет давно",
+    "team": "болею команда футбол спорт",
     "relationship": "семья близкие",
 }
 
@@ -57,17 +61,17 @@ def affinity(row, text):
     return 0.5 if tokens & words(ALIASES.get(row.category,"")) else 0.0
 
 
-def rank(rows, current, previous, settings):
+def rank(rows, current, previous, settings, recall=()):
     recent = " ".join(m.text for m in previous[-3:])
     correcting = CHANGE.search(current)
     stated = {p.memory_key for p in proposals(current)}
     ranked = []
     for row in rows:
         key = row.memory_key
-        if key in stated or (correcting and (key in PET or key in ("name","job","city","age"))):
+        if key.split(".")[0] not in recall and (key in stated or (correcting and (key in PET or key in ("name","job","city","age")))):
             continue
         basic = key=="name" and row.subject=="user"
-        rel = affinity(row,current)
+        rel = 1.0 if key.split(".")[0] in recall else affinity(row,current)
         if not basic and rel < settings.threshold:
             continue
         importance = row.importance / 100
@@ -151,7 +155,7 @@ class MemoryStore:
         self.barrier(conn,key)
         return self.get(conn,key,row.id)
 
-    def commit(self, conn, user, answer, candidates, selected, person):
+    def commit(self, conn, user, answer, candidates, selected, person, plan=None):
         m, key, now = self.table, user.character_id, stamp()
         for item in selected:
             metrics = {k:item[k] for k in ("memory_id","relevance","importance","context_match","score")}
@@ -161,16 +165,28 @@ class MemoryStore:
             return
         rows = list(conn.execute(self.query(key)).mappings())
         for candidate in candidates:
-            data = grounded(candidate,user,answer,person,rows)
+            if plan and candidate.subject=="user" and candidate.memory_key not in ("other","dog","cat"):
+                from semantic import semantic_fact
+                data, reason = semantic_fact(candidate,user,plan.previous)
+            else:
+                reason = "grounding"
+                data = grounded(candidate,user,answer,person,rows)
             if not data:
+                if plan:
+                    plan.report("fact",candidate.category,reason)
                 continue
             old = next((r for r in rows if r.subject==data["subject"] and
                         r.entity_id==data["entity_id"] and r.memory_key==data["memory_key"]),None)
             if any(r.entity_id==data["entity_id"] and r.category==data["category"] and
                    norm(r.value)==norm(data["value"]) for r in rows):
+                if plan:
+                    plan.report("fact",candidate.category,"duplicate")
                 continue
             if old:
-                if not CHANGE.search(user.text) or old.source_message_id==user.id:
+                correction = plan and getattr(candidate,"correction",False)
+                if not (correction or CHANGE.search(user.text)) or old.source_message_id==user.id:
+                    if plan:
+                        plan.report("fact",candidate.category,"conflict")
                     continue
                 conn.execute(m.update().where(m.c.id==old.id).values(status="superseded",updated_at=now))
             mid = conn.execute(m.insert().values(**data, character_id=key, status="active",
@@ -180,6 +196,8 @@ class MemoryStore:
                 rows.remove(old)
                 self.barrier(conn,key)
             rows.append(self.get(conn,key,mid))
+            if plan:
+                plan.report("fact",candidate.category,"updated" if old else "created")
 
 
 def demo_memory(ctx):

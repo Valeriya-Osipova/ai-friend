@@ -11,6 +11,7 @@ from database import Database
 from errors import Conflict, Failure
 from providers import ChatProvider
 from schemas import ChatResult, Send, clean_punctuation
+from semantic import Plan, compact, trace
 
 
 class MessageService:
@@ -58,15 +59,24 @@ class MessageService:
             ).order_by(events.c.id.desc())).all()
         insults = recent[:recent.index("reconciliation")] if "reconciliation" in recent else recent
         ranked = rank(active,user.text,previous,self.settings)
-        context = build_context(self.person, self.scenarios, self.db.state(user.character_id),
-                                previous, user.text, self.budget, ranked, self.settings, life,
-                                news=select_news(self.db,user,previous), style=style,
-                                repeated_insults=insults.count("insult") >= 2)
+        analysis = plan = context = snapshot = None
         news_id = None
         candidates = []
         preferences = []
         parts = error = None
         try:
+            state = self.db.state(user.character_id)
+            intent = None
+            if hasattr(self.provider,"analyze"):
+                analysis = compact(self.person,previous,user.text,ranked)
+                result = self.provider.analyze(analysis)
+                intent = result.intent
+                plan = Plan(result,previous,user,self.provider.settings.diagnostics,self.settings.candidates)
+                life,state,style,ranked = plan.preview(self)
+            context = build_context(self.person, self.scenarios, state,
+                                    previous, user.text, self.budget, ranked, self.settings, life,
+                                    news=select_news(self.db,user,previous,intent), style=style,
+                                    repeated_insults=insults.count("insult") >= 2)
             if context.news == []:
                 result = ChatResult(messages=[EMPTY])
             else:
@@ -76,13 +86,36 @@ class MessageService:
                 candidates = result.memory_candidates[:self.settings.candidates]
                 preferences = result.adaptation_signals
             parts = [clean_punctuation(part) for part in messages]
+            snapshot = context.snapshot if context.news != [] or plan else None
+            if plan:
+                snapshot["sections"]["Подготовка ответа"] = [
+                    "Анализ реплики и генерация с обновлённым состоянием" if context.attempt
+                    else "Анализ реплики и локальное уведомление об отсутствии публикаций"]
+                for label,attempt in (("Анализ",analysis.attempt),("Генерация",context.attempt)):
+                    if attempt and attempt.get("total_tokens") is not None:
+                        snapshot["sections"]["Подготовка ответа"].append(
+                            f"{label} · {attempt['total_tokens']} токенов")
         except Failure as exc:
-            error = str(exc)
+            error = ("Анализ сообщения. " if analysis and not context else "") + str(exc)
         except Exception:
             error = "Не удалось получить ответ."
-        rows = self.db.finish(user, parts, error, context.attempt, candidates, context.memories, self.person,
-                              result.emotional_signal if not error else None,news_id,preferences,life=self.life,
-                              snapshot=context.snapshot if context.news != [] else None)
+        kwargs = dict(life=self.life,snapshot=snapshot,plan=plan,
+                      analysis_attempt=analysis.attempt if analysis else None)
+        try:
+            rows = self.db.finish(user, parts, error, context.attempt if context else None,
+                                  candidates, context.memories if context else [], self.person,
+                                  result.emotional_signal if not error else None,news_id,preferences,**kwargs)
+        except Exception:
+            if not analysis or error:
+                raise
+            error = "Не удалось сохранить ответ."
+            rows = self.db.finish(user,None,error,context.attempt,[],[],self.person,None,
+                                  analysis_attempt=analysis.attempt)
+        if plan:
+            plan.emit(not error)
+        if analysis and getattr(getattr(self.provider,"settings",None),"diagnostics",False):
+            trace(True,turn=user.id,analysis=(analysis.attempt or {}).get("status","unavailable"),
+                  generation=(context and context.attempt or {}).get("status","skipped"),committed=not error)
         if error:
             raise Failure(error)
         return rows

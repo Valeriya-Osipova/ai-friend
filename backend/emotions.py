@@ -135,7 +135,7 @@ def active_reaction(row, at):
     return None
 
 
-def apply_event(db, conn, person, source, uid, kind=None, intensity="medium", user=None, signal=None, at=None):
+def apply_event(db, conn, person, source, uid, kind=None, intensity="medium", user=None, signal=None, at=None, verified=False):
     from database import now
     key = person.profile.id
     events = db.events
@@ -147,7 +147,10 @@ def apply_event(db, conn, person, source, uid, kind=None, intensity="medium", us
     count = identical = 0
     if source == "conversation":
         recent = conn.execute(log.where(events.c.source_type == source).limit(RULES["window"])).all()
-        kind, intensity = accepted(signal, user.text, recent)
+        if verified:
+            kind, intensity = signal.type, signal.intensity
+        else:
+            kind, intensity = accepted(signal, user.text, recent)
         count = sum(r.event_type == kind for r in recent)
         texts = conn.scalars(select(db.messages.c.text).where(
             db.messages.c.id.in_([r.source_message_id for r in recent])))
