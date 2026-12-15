@@ -8,6 +8,11 @@ from pydantic import BaseModel, Field, SecretStr
 ROOT = Path(__file__).parent
 
 
+def environment():
+    return {**dotenv_values(ROOT / ".env", interpolate=False),
+            **dotenv_values(ROOT.parent / ".env", interpolate=False), **os.environ}
+
+
 class Settings(BaseModel):
     mode: Literal["demo", "openai"] = "demo"
     key: SecretStr = SecretStr("")
@@ -17,7 +22,7 @@ class Settings(BaseModel):
 
     @classmethod
     def read(cls):
-        env = {**dotenv_values(ROOT / ".env", interpolate=False), **os.environ}
+        env = environment()
         if env.get("CHAT_MODE", "demo") == "demo":
             return cls()
         return cls(mode=env.get("CHAT_MODE", "demo"),
@@ -28,7 +33,7 @@ class Settings(BaseModel):
 
 
 def context_budget():
-    env = {**dotenv_values(ROOT / ".env", interpolate=False), **os.environ}
+    env = environment()
     return max(8000, int(env.get("CONTEXT_MAX_CHARS", "12000")))
 
 
@@ -40,6 +45,6 @@ class MemorySettings(BaseModel):
 
     @classmethod
     def read(cls):
-        env = {**dotenv_values(ROOT / ".env", interpolate=False), **os.environ}
+        env = environment()
         return cls(**{k: env["MEMORY_" + k.upper()] for k in cls.model_fields
                       if "MEMORY_" + k.upper() in env})

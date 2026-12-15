@@ -4,3 +4,10 @@ data
 __pycache__
 .pytest_cache
 *.db*
+**/.env*
+**/__pycache__
+*.sqlite*
+*.log
+.tools
+test_*.py
+*.bak

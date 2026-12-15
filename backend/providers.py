@@ -121,12 +121,12 @@ class OpenAIProvider:
         self.sdk = openai
         self.client = None
         self.state = "configuration_error"
-        self.detail = "Проверьте CHAT_MODE, модель, таймаут и лимит токенов в backend/.env."
+        self.detail = "Проверьте CHAT_MODE, модель, таймаут и лимит токенов в .env."
         try:
             self.settings = settings or Settings.read()
             key = self.settings.key.get_secret_value()
             if not key:
-                self.detail = "Укажите OPENAI_API_KEY в backend/.env."
+                self.detail = "Для OpenAI укажите OPENAI_API_KEY в .env и перезапустите сервер."
                 return
             if not key.isascii() or not key.isprintable() or " " in key:
                 self.detail = "Проверьте формат OPENAI_API_KEY."

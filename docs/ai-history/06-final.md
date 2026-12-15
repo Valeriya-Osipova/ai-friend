@@ -40,7 +40,7 @@
 
 ## 2. Изменения системного промпта
 
-Обновлён [backend/context.py](backend/context.py).
+Обновлён [backend/context.py](../../backend/context.py).
 
 ### Естественная речь
 
@@ -98,7 +98,7 @@
 
 София остаётся общительной, эмоциональной, самостоятельной и любознательной.
 
-Обновлено описание её речевого поведения в [personality.json](backend/characters/sofia/personality.json).
+Обновлено описание её речевого поведения в [personality.json](../../backend/characters/sofia/personality.json).
 
 Теперь акцент сделан на следующих особенностях:
 
@@ -147,7 +147,7 @@
 
 ## 4. Изменения характера общения Марка
 
-Обновлён [personality.json](backend/characters/mark/personality.json).
+Обновлён [personality.json](../../backend/characters/mark/personality.json).
 
 Основной стиль Марка теперь предполагает:
 
@@ -224,7 +224,7 @@
 }
 ```
 
-Обновлена Pydantic-схема [ChatResult](backend/schemas.py).
+Обновлена Pydantic-схема [ChatResult](../../backend/schemas.py).
 
 Реализованы следующие ограничения:
 
@@ -318,7 +318,7 @@ https://example.org/a--b
 
 ## 7. Сохранность существующей переписки
 
-Добавлена миграция [004_message_parts.py](backend/migrations/versions/004_message_parts.py).
+Добавлена миграция [004_message_parts.py](../../backend/migrations/versions/004_message_parts.py).
 
 В таблицу `messages` добавлено поле `parts` формата JSON.
 
@@ -369,9 +369,9 @@ https://example.org/a--b
 
 Файлы конфигурации:
 
-- [Общие сценарии](backend/characters/scenarios.json)
-- [Диалоги Софии](backend/characters/sofia/dialogues.json)
-- [Диалоги Марка](backend/characters/mark/dialogues.json)
+- [Общие сценарии](../../backend/characters/scenarios.json)
+- [Диалоги Софии](../../backend/characters/sofia/dialogues.json)
+- [Диалоги Марка](../../backend/characters/mark/dialogues.json)
 
 ---
 
@@ -516,12 +516,12 @@ https://example.org/a--b
 
 Актуализированы:
 
-- [CODEX.md](CODEX.md)
+- [CODEX.md](../../CODEX.md)
 - [README.md](README.md)
-- [История взаимодействия с AI](docs/ai-history/README.md)
-- [История текущего этапа](docs/ai-history/06-conversation.md)
+- [История взаимодействия с AI](../../docs/ai-history/README.md)
+- [История текущего этапа](../../docs/ai-history/06-conversation.md)
 
-Также восстановлен полный опубликованный [итоговый ответ этапа 2.1.1](docs/ai-history/05-final.md).
+Также восстановлен полный опубликованный [итоговый ответ этапа 2.1.1](../../docs/ai-history/05-final.md).
 
 ---
 

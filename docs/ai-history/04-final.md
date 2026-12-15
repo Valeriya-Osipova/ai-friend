@@ -118,7 +118,7 @@ ai-friend/
 
 ## 3. Изменения базы данных
 
-Добавлена миграция [003_people.py](backend/migrations/versions/003_people.py).
+Добавлена миграция [003_people.py](../../backend/migrations/versions/003_people.py).
 
 Теперь структура данных выглядит следующим образом.
 
@@ -179,9 +179,9 @@ author
 | `relationships.json` | Друзья, родственники и знакомые |
 | `dialogues.json` | Индивидуальные примеры ответов |
 
-Общие ситуации для сравнения персонажей вынесены в [scenarios.json](backend/characters/scenarios.json).
+Общие ситуации для сравнения персонажей вынесены в [scenarios.json](../../backend/characters/scenarios.json).
 
-В [catalog.py](backend/catalog.py) реализована типизированная проверка конфигураций через Pydantic.
+В [catalog.py](../../backend/catalog.py) реализована типизированная проверка конфигураций через Pydantic.
 
 Проверяются обязательные поля, типы данных, возраст, диапазоны характеристик, часовые пояса, уникальность идентификаторов, ссылки на окружение и наличие файлов.
 
@@ -218,7 +218,7 @@ author
 
 ## 5. Как формируется контекст нейросети
 
-Доработан [context.py](backend/context.py).
+Доработан [context.py](../../backend/context.py).
 
 Для каждого сообщения сервер формирует контекст из следующих блоков:
 
@@ -298,7 +298,7 @@ CONTEXT_MAX_CHARS=12000
 
 Дополнительные фамилии, семейные обстоятельства, образование и детали окружения я придумал самостоятельно в рамках предоставленного задания. Все персонажи вымышлены.
 
-Полные анкеты также сохранены в [docs/biographies.md](docs/biographies.md).
+Полные анкеты также сохранены в [docs/biographies.md](../../docs/biographies.md).
 
 ## София Риос
 
@@ -598,7 +598,7 @@ CONTEXT_MAX_CHARS=12000
 
 Для оценки настоящей генерации создан отдельный документ:
 
-**[docs/personality-evaluation.md](docs/personality-evaluation.md)**
+**[docs/personality-evaluation.md](../../docs/personality-evaluation.md)**
 
 В нём 17 сравнительных сценариев, ожидаемые особенности поведения, признаки неудовлетворительных ответов и поля для заполнения фактических результатов.
 
@@ -654,7 +654,7 @@ CONTEXT_MAX_CHARS=12000
 
 Браузерные проверки выполнены через Playwright в Microsoft Edge.
 
-Автоматизированный сценарий сохранён в [tests/dialogues.cjs](tests/dialogues.cjs).
+Автоматизированный сценарий сохранён в [tests/dialogues.cjs](../../tests/dialogues.cjs).
 
 ### Основные выполненные команды
 
@@ -716,11 +716,11 @@ git status --short
 
 Обновлены:
 
-- [CODEX.md](CODEX.md) — актуальные требования и план разработки.
+- [CODEX.md](../../CODEX.md) — актуальные требования и план разработки.
 - [README.md](README.md) — запуск, архитектура, API и проверки.
-- [docs/biographies.md](docs/biographies.md) — полные анкеты персонажей.
-- [docs/personality-evaluation.md](docs/personality-evaluation.md) — ручная оценка качества диалогов.
-- [docs/ai-history/README.md](docs/ai-history/README.md) — история взаимодействия с AI.
+- [docs/biographies.md](../../docs/biographies.md) — полные анкеты персонажей.
+- [docs/personality-evaluation.md](../../docs/personality-evaluation.md) — ручная оценка качества диалогов.
+- [docs/ai-history/README.md](../../docs/ai-history/README.md) — история взаимодействия с AI.
 
 В историю добавлены итоговый ответ этапа 1.1, предыдущая остановка сервисов, полное текущее техническое задание и опубликованные промежуточные ответы.
 
