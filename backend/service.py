@@ -34,16 +34,10 @@ class MessageService:
                 rows = self._generate(rows[0])
             rows = attach(self.db,self.person.profile.id,rows)
             if emotions:
+                if not fresh:
+                    self.life.sync()
                 key = self.person.profile.id
-                reaction = None
-                if fresh:
-                    from sqlalchemy import select
-                    events = self.db.events.c
-                    with self.db.engine.connect() as conn:
-                        reaction = conn.scalar(select(events.immediate_reaction).where(
-                            events.character_id == key, events.source_type == "conversation",
-                            events.source_message_id == rows[0].id))
-                return dict(messages=rows, emotions=public(self.db,key,reaction))
+                return dict(messages=rows, emotions=public(self.db,key))
             return rows
         finally:
             self.sending.release()
@@ -80,7 +74,7 @@ class MessageService:
         except Exception:
             error = "Не удалось получить ответ."
         rows = self.db.finish(user, parts, error, context.attempt, candidates, context.memories, self.person,
-                              result.emotional_signal if not error else None,news_id,preferences)
+                              result.emotional_signal if not error else None,news_id,preferences,life=self.life)
         if error:
             raise Failure(error)
         return rows

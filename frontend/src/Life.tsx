@@ -9,7 +9,7 @@ type Snapshot={
 }
 
 export function useLife({path,visible,busy,onMood,onAdvance}:{
-  onAdvance:()=>void,path:string,visible:boolean,busy:boolean,onMood:(value:Emotion)=>void
+  onAdvance:()=>void,path:string,visible:boolean,busy:boolean,onMood:(value:Emotion,advanced:boolean)=>void
 }){
   const [data,setData]=useState<Snapshot>()
   const [error,setError]=useState(false)
@@ -23,7 +23,7 @@ export function useLife({path,visible,busy,onMood,onAdvance}:{
       const next=await api<Snapshot>(path+(step?'/advance':'/life'),step)
       if(request!==version.current)return
       setData(next)
-      onMood(next.emotions)
+      onMood(next.emotions,!!step)
       if(step)onAdvance()
       retry.current=undefined
       setError(false)
@@ -35,6 +35,7 @@ export function useLife({path,visible,busy,onMood,onAdvance}:{
     }finally{if(step)setSaving(false)}
   }
   useEffect(()=>{
+    if(busy&&!saving)version.current++
     if(!visible||busy||saving||error)return
     void update()
     const id=setInterval(()=>void update(),30000)

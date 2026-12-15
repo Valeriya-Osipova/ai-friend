@@ -122,3 +122,28 @@ def test_sdk_context_usage(tmp_path, offline, parts):
         assert stats["avg_duration_ms"] >= 0
     with sqlite3.connect(path) as conn:
         assert conn.execute("select message_id from ai_requests order by id").fetchall() == [(1,), (3,)]
+
+
+@pytest.mark.parametrize("key", ["mark","sofia"])
+def test_criticism_after_praise(tmp_path,offline,key):
+    path = "/api/characters/" + key
+    with TestClient(create_app(tmp_path/"test.db")) as client:
+        for text,kind,intensity,expected in [
+            ("Мне нравятся твои фотографии","compliment","low",{"embarrassed"}),
+            ("Если честно, мне кажется, у тебя нет таланта к фотографии",
+             "constructive_criticism","medium",{"neutral","sad"}),
+        ]:
+            result = dict(messages=["Понимаю"],emotional_signal=dict(
+                type=kind, intensity=intensity, evidence=text))
+            offline.return_value = httpx.Response(200,json={
+                "id":"resp_1","object":"response","model":"test-model","status":"completed",
+                "output":[{"type":"message","role":"assistant","status":"completed",
+                           "content":[{"type":"output_text","text":json.dumps(result),"annotations":[]}]}]})
+            offline.side_effect = None
+            response = client.post(path+"/messages?emotions=true",json=payload(text))
+            response.raise_for_status()
+            assert response.json()["emotions"]["immediate_reaction"] in expected
+            event = client.get(path+"/emotion-events").json()[0]
+            assert event["event_type"] == kind and event["intensity"] == intensity
+            assert event["immediate_reaction"] in expected
+        assert offline.call_count == 2

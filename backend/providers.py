@@ -29,6 +29,10 @@ class DemoProvider:
     detail = "Демо без нейросети"
 
     def generate(self, context):
+        reaction = (context.life or {}).get("reaction")
+        greeting = {"happy":"Привет) ", "excited":"Слушай! ", "sad":"Привет. ",
+                    "angry":"Скажу коротко. ", "embarrassed":"Слушай… ",
+                    "anxious":"Я немного волнуюсь. "}.get(reaction)
         if context.news:
             article = context.news[0]
             prefix = "Это архивная публикация. " if article["archive"] else "Из кэша. " if article["stale"] else ""
@@ -40,6 +44,8 @@ class DemoProvider:
                 text = "В Барселоне писали об открытии полос на улице Комте д’Уржель и изменениях автобусных маршрутов."
             elif len(context.news)==1 and not context.initiative and article["summary"]:
                 text = "В ленте есть такое уточнение. " + article["summary"][:280]
+            if context.initiative and greeting:
+                prefix = greeting + prefix
             return ChatResult(messages=[prefix+text],news_id=article["id"])
         if context.initiative:
             prefix = "Привет! " if context.outgoing else "привет. "
@@ -49,7 +55,7 @@ class DemoProvider:
                 prefix = "привет. " if not context.outgoing else "Привет. "
             elif context.state["mood"] >= 65 and context.outgoing:
                 prefix = "Привет) " if context.life["level"] < 2 else "Слушай) "
-            return ChatResult(messages=[prefix + context.initiative])
+            return ChatResult(messages=[(greeting or prefix) + context.initiative])
         adapted = demo_style(context)
         if adapted:
             return adapted

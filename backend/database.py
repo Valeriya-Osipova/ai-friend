@@ -81,7 +81,7 @@ class Database:
                                                created_at=now(), status="pending"))
             return self._pair(conn, key, uid)
 
-    def finish(self, user, parts, error, attempt, candidates, selected, person, signal, news_id=None, preferences=()):
+    def finish(self, user, parts, error, attempt, candidates, selected, person, signal, news_id=None, preferences=(), life=None):
         m = self.messages
         with self.engine.begin() as conn:
             conn.execute(m.update().where(m.c.id == user.id).values(
@@ -91,7 +91,12 @@ class Database:
                     author="assistant", news_id=news_id, text="\n".join(parts), parts=parts, created_at=now(), status="sent"))
                 answer = self._pair(conn, user.character_id, user.client_message_id)[1]
                 self.memory.commit(conn, user, answer, candidates, selected, person)
-                apply_event(self, conn, person, "conversation", user.client_message_id, user=user, signal=signal)
+                # За время ожидания модели мог наступить срок сюжетного события.
+                at = None
+                if life:
+                    at = datetime.fromisoformat(life.sync_in(conn)["local"]).astimezone(timezone.utc)
+                apply_event(self, conn, person, "conversation", user.client_message_id,
+                            user=user, signal=signal, at=at)
                 relationship(conn,user.character_id,user)
                 signals(conn,user,preferences)
             if attempt:

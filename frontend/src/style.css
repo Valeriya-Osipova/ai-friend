@@ -134,3 +134,8 @@ aside .memories .fact,hr {border-color:var(--edge)}
  header {padding-block:3px}
 }
 @media(prefers-reduced-motion:reduce){.art img {transition:none}}
+.typing span {display:inline-block;font-weight:700;color:var(--accent);animation:typing 960ms infinite ease-in-out}
+.typing span:nth-child(2) {animation-delay:140ms}
+.typing span:nth-child(3) {animation-delay:280ms}
+@keyframes typing {0%,60%,100% {transform:translateY(0)} 30% {transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.typing span {animation:none}}

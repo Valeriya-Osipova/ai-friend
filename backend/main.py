@@ -142,13 +142,12 @@ def create_app(path=ROOT / "data/chat.db", provider: ChatProvider | None = None)
 
     @app.get("/api/characters/{character_id}/state")
     def state(character_id: str):
-        lookup(character_id)
+        sync_life(character_id,None)
         return db.state(character_id)
 
     @app.get("/api/characters/{character_id}/emotions")
     def emotions(character_id: str):
-        lookup(character_id)
-        return public(db, character_id)
+        return sync_life(character_id,None)["emotions"]
 
     @app.get("/api/characters/{character_id}/emotion-events")
     def events(character_id: str, before: int | None = None, limit: int = Query(20, ge=1, le=100)):

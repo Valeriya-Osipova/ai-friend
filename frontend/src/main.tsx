@@ -14,13 +14,14 @@ const labels = {
   connection_error: 'OpenAI · ошибка связи'
 }
 
+import {useDelivery} from './useDelivery'
 import {Scene} from './Scene'
 import { useLife } from "./Life"
 import { Communication, Rating, useAdaptation } from './Adaptation'
 
 export type Emotion = {
   current_emotion:string, mood_label:string, immediate_reaction:string|null,
-  reaction_label:string|null, reaction_duration_ms:number, reasons:string[]
+  reaction_label:string|null, reasons:string[]
 }
 
 function Mood({value}:{value:Emotion}){
@@ -55,6 +56,7 @@ function App(){
     viewport?.addEventListener('resize',resize)
     return ()=>viewport?.removeEventListener('resize',resize)
   },[])
+  const [previews,setPreviews]=useState<Record<string,Message|undefined>>({})
   const [chats,setChats] = useState<Conversation[]>([])
   const [active,setActive] = useState(()=>localStorage.getItem('activeChat') || '')
   const [failed,setFailed] = useState(false)
@@ -82,31 +84,34 @@ function App(){
       {chats.map(c=><button key={c.id} aria-label={c.name+(c.social.unread?', непрочитанных '+c.social.unread:'')} aria-current={selected===c.id} onClick={()=>select(c.id)}>
         <Avatar person={c}/>
         <span className="preview"><b>{c.name}</b>{c.social.unread>0&&<em className="unread" aria-label="Непрочитанные">{c.social.unread}</em>}
-          <small>{c.last?(c.last.author==='user'?'Вы · ':'')+c.last.text:'Начать разговор'}</small>
+          <small>{previews[c.id]?(previews[c.id]?.author==='user'?'Вы · ':'')+previews[c.id]?.text:'Начать разговор'}</small>
         </span>
         {c.last&&<time>{new Date(c.last.created_at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</time>}
       </button>)}
       <button className="gear" title="Настройки общения" aria-label="Настройки общения" disabled={!selected} onClick={()=>showPreferences(n=>n+1)}><Settings/></button>
     </nav>
     {chats.map(c=><Chat social={c.social} latest={c.last?.id} key={c.id} id={c.id} visible={selected===c.id}
-      preferences={preferences} refresh={refresh}/>)}
+      preferences={preferences} refresh={refresh} preview={last=>setPreviews(prev=>({...prev,[c.id]:last}))}/>)}
   </main>
 }
 
-type ChatProps={social:Social,latest?:number,id:string,visible:boolean,preferences:number,refresh:()=>Promise<void>}
+type ChatProps={preview:(last:Message)=>void,social:Social,latest?:number,id:string,visible:boolean,preferences:number,refresh:()=>Promise<void>}
 
-function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
+function Chat({preview,id,social,latest,visible,preferences,refresh}:ChatProps){
   const path='characters/'+id
   const [emotion,setEmotion]=useState<Emotion>()
+  function syncEmotion(next:Emotion,advanced=false){
+    // До 011 /life не знает о реакции из ответа на сообщение.
+    setEmotion(prev=>!advanced && 'reaction_duration_ms' in next &&
+      !next.immediate_reaction && prev?.immediate_reaction
+      ? {...next,immediate_reaction:prev.immediate_reaction,reaction_label:prev.reaction_label}
+      : next)
+  }
   const active=useRef(visible)
   active.current=visible
-  useEffect(()=>{
-    if(!emotion?.immediate_reaction)return
-    const reset=()=>setEmotion({...emotion,immediate_reaction:null,reaction_label:null})
-    if(!visible){reset(); return}
-    const timer=setTimeout(reset,emotion.reaction_duration_ms)
-    return ()=>clearTimeout(timer)
-  },[emotion,visible])
+  const delivery=useDelivery(visible)
+  const incoming=useRef(new Map<number,number>())
+  const requestVersion=useRef(0)
   const draftKey='draft:'+id
   const [loading,setLoading]=useState(false)
   const [expanded,setExpanded]=useState(false)
@@ -120,6 +125,10 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
   const [open,setOpen] = useState(false)
   const feed = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
+  useEffect(()=>{
+    const last=rows.at(-1)
+    if(last&&!delivery.progress)preview(last)
+  },[rows,delivery.progress])
   const pending = rows.some(m=>m.status==='pending')
   const settings=useAdaptation(path,rows.at(-1)?.id??0)
   const [notice,setNotice]=useState('')
@@ -132,7 +141,16 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
     if(document.hidden||checking.current||blocked.current||Date.now()-typing.current<social.typing*1000)return
     checking.current=true
     try{
-      if(social.enabled)await api<number|null>(path+'/initiative',{})
+      if(social.enabled){
+        const started=performance.now()
+        const turn=active.current?delivery.begin(started):undefined
+        try{
+          const id=await api<number|null>(path+'/initiative',{})
+          if(id&&active.current)incoming.current.set(id,started)
+        }finally{
+          if(turn)delivery.cancel(turn)
+        }
+      }
       await refresh()
     }catch{setNotice('Не удалось проверить самостоятельные сообщения')}
     finally{checking.current=false}
@@ -150,14 +168,29 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
   },[social.enabled,social.poll,social.typing])
   useEffect(()=>{
     if(!latest||loading||busy||pending||failure||latest<=(rows.at(-1)?.id??0))return
-    void api<Message[]>(path+'/messages').then(page=>{
-      setRows(prev=>[...prev,...page.filter(item=>item.id>(prev.at(-1)?.id??0))])
-      if(active.current)bottom()
+    const version=++requestVersion.current
+    void api<Message[]>(path+'/messages').then(async page=>{
+      if(version!==requestVersion.current||blocked.current)return
+      const fresh=page.filter(item=>item.id>(rows.at(-1)?.id??0))
+      if(!fresh.length)return
+      blocked.current=true
+      setBusy(true)
+      try{
+        for(const item of fresh){
+          const append=()=>setRows(prev=>prev.some(m=>m.id===item.id)?prev:[...prev,item])
+          const initiative=item.author==='assistant'&&!page.some(m=>
+            m.author==='user'&&m.client_message_id===item.client_message_id)
+          if(initiative&&active.current){
+            await delivery.show(delivery.begin(incoming.current.get(item.id)),item,append)
+          }else append()
+          incoming.current.delete(item.id)
+        }
+      }finally{setBusy(false);bottom()}
     }).catch(()=>setNotice('Обновите чат'))
-  },[latest,loading,busy,pending])
+  },[latest,loading,busy,pending,failure])
   useEffect(()=>{
     const last=rows.at(-1)?.id
-    if(!visible||!social.unread||!last||open)return
+    if(!visible||!social.unread||!last||open||busy||pending)return
     const mark=()=>{
       if(!document.hidden&&feed.current?.offsetWidth)
         void fetch('/api/'+path+'/read/'+last,{method:'PUT'}).then(r=>{if(r.ok)void refresh()})
@@ -165,7 +198,7 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
     mark()
     document.addEventListener('visibilitychange',mark)
     return ()=>document.removeEventListener('visibilitychange',mark)
-  },[visible,social.unread,rows,open])
+  },[visible,social.unread,rows,open,busy,pending])
   async function toggle(){
     const enabled=!social.enabled
     if(enabled&&social.paid&&!confirm('Каждое самостоятельное сообщение расходует средства OpenAI API. Включить для этого персонажа?'))return
@@ -199,7 +232,11 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
     if(feed.current) feed.current.scrollTop=feed.current.scrollHeight
   })
 
+  useEffect(()=>{
+    if(visible&&(delivery.typing||delivery.progress))bottom()
+  },[delivery.typing,delivery.progress,visible])
   async function load(before?:number){
+    requestVersion.current++
     setLoading(true)
     try {
       const [profile,page] = await Promise.all([
@@ -234,6 +271,8 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
   async function send(item:Send){
     if(busy||loading||pending||!person||!item.text) return
     const {text,client_message_id,news_id}=item
+    requestVersion.current++
+    const turn=delivery.begin()
     typing.current=0
     setBusy(true)
     setFailure(undefined)
@@ -243,20 +282,22 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
     bottom()
     try {
       const {messages:pair,emotions}=await api<{messages:Message[],emotions:Emotion}>(path+'/messages?emotions=true',{text,client_message_id,news_id})
-      setEmotion(active.current?emotions:{...emotions,immediate_reaction:null,reaction_label:null})
-      setRows(prev=>[...prev.filter(m=>m.client_message_id!==client_message_id),...pair].sort((a,b)=>a.id-b.id))
+      await delivery.show(turn,pair[1],()=>{
+        syncEmotion(emotions)
+        setRows(prev=>[...prev.filter(m=>m.client_message_id!==client_message_id),...pair].sort((a,b)=>a.id-b.id))
+      })
     } catch(e){
+      delivery.clear()
       setRows(prev=>prev.map(m=>m.client_message_id===client_message_id?{...m,status:'failed'}:m))
       setFailure({message:e instanceof Error && !(e instanceof TypeError)?e.message:'Связь прервалась.', retry:item})
-    } finally {void refresh(); void refreshProvider(); setBusy(false); bottom(); input.current?.focus()}
+    } finally {void refresh(); void refreshProvider(); setBusy(false); bottom(); if(active.current)input.current?.focus()}
   }
   function submit(text=draft){
     if(!text.trim()||busy||loading||pending||!person||failure||Array.from(text).length>4000) return
     setDraft('')
     void send({text:text.trim(),client_message_id:crypto.randomUUID()})
   }
-  const life=useLife({path,visible,busy:busy||pending,onAdvance:()=>void check(),onMood:next=>setEmotion(prev=>
-    prev?.immediate_reaction && prev.reasons.join()===next.reasons.join()?prev:next)})
+  const life=useLife({path,visible,busy:busy||pending,onAdvance:()=>void check(),onMood:syncEmotion})
   const profile=useRef<HTMLElement>(null)
   const menu=useRef<HTMLButtonElement>(null)
   const clock=useRef<HTMLDetailsElement>(null)
@@ -297,7 +338,7 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
         {avatar}<h2>Переписка</h2>
         <button ref={menu} className="menu" aria-label="Профиль" aria-expanded={open} onClick={()=>setOpen(true)} disabled={!person}><Ellipsis size={29}/></button>
       </header>
-      <div className="feed" inert={open} ref={feed} role="log">
+      <div className="feed" aria-busy={busy||pending} inert={open} ref={feed} role="log">
         {more&&<button disabled={busy||loading||!!failure} onClick={()=>load(rows[0].id)}>Ранее</button>}
         {!rows.length&&person&&<div className="empty">
           <Camera size={36} strokeWidth={1.5}/>
@@ -308,7 +349,7 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
           const parts=m.author==='assistant' && m.parts?.length ? m.parts : [m.text]
           return <Fragment key={m.id}>
           {(!i||dateLabel(rows[i-1].created_at)!==dateLabel(m.created_at))&&<div className="day">{dateLabel(m.created_at)}</div>}
-          {parts.map((part,index)=><div className={'line '+m.author} key={index}>
+          {parts.slice(0,delivery.progress?.id===m.id?delivery.progress.count:parts.length).map((part,index)=><div className={'line '+m.author} key={index}>
           {m.author==='assistant'&&avatar}
           <article className={m.author} title={new Date(m.created_at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}>
           {part}
@@ -328,9 +369,10 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
         </Fragment>
         })}
         {loading&&<p>Загрузка…</p>}
-        {(busy||pending)&&<p role="status">{person?.name} печатает…</p>}
+        {(delivery.typing||(!busy&&pending))&&<p role="status" className="typing">{person?.name} печатает<span>.</span><span>.</span><span>.</span></p>}
       </div>
       <footer inert={open}>
+        {emotion&&"reaction_duration_ms" in emotion&&<small>Перезапустите API для сохранения реакций по игровому времени.</small>}
         {failure&&<div role="alert">{failure.message} <button onClick={()=>failure.retry?send(failure.retry):load()}>Повторить</button></div>}
         {demo&&expanded&&<div className="chips">{person?.suggestions.map(q=><button key={q} disabled={busy||loading||pending||!!failure}
           onClick={()=>{setDraft(q);setExpanded(false);input.current?.focus()}}>{q}</button>)}</div>}
@@ -352,7 +394,7 @@ function Chat({id,social,latest,visible,preferences,refresh}:ChatProps){
       <div className="mode" title={provider?.detail}>{provider?labels[provider.state]:'Нет данных'}</div>
       <p><MapPin size={16}/> {person.city}, {person.country}</p>
       {emotion&&<div className="mood-details">
-        <Mood value={{...emotion,immediate_reaction:null,reaction_label:null}}/>
+        <Mood value={emotion}/>
         <h3>Что повлияло на настроение</h3>
         {emotion.reasons.length?emotion.reasons.map((reason,i)=><p key={i}>{reason}</p>):<p>Пока без изменений</p>}
       </div>}

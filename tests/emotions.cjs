@@ -39,9 +39,15 @@ async function run(browser,width){
   page.setDefaultTimeout(7500)
   page.on('dialog',d=>d.accept())
   page.on('pageerror',e=>console.error(e.message))
+  let legacy=false
   await page.route('**/api/**',async route=>{
     const url=new URL(route.request().url())
     const response=await route.fetch({url:origin+url.pathname+url.search})
+    if(legacy&&url.pathname.endsWith('/life')){
+      const json=await response.json()
+      Object.assign(json.emotions,{reaction_duration_ms:6000,immediate_reaction:null,reaction_label:null})
+      return route.fulfill({response,json})
+    }
     await route.fulfill({response})
   })
   await page.goto('http://127.0.0.1:5173')
@@ -52,7 +58,7 @@ async function run(browser,width){
   const mobile=width===390
   const get=async path=>(await fetch(origin+'/api/characters/sofia/'+path)).json()
   async function select(name,first=false){
-    await page.locator('nav button').filter({hasText:name}).click()
+    await page.locator('nav').getByRole('button',{name:new RegExp('^'+name)}).click()
     await chat.locator('.intro h1').filter({hasText:name}).waitFor()
     await chat.locator('.mode').filter({hasText:'Демо'}).waitFor({state:'attached'})
     await chat.locator('p:has-text("Загрузка…")').first().waitFor({state:'hidden'})
@@ -71,10 +77,28 @@ async function run(browser,width){
     await input.fill(text)
     await input.press('Enter')
     await messages.nth(count).waitFor()
+    await chat.locator('.feed[aria-busy=false]').first().waitFor()
     return messages.last().innerText()
   }
   await select('Марк',true)
-  await send('Расскажи про свои увлечения')
+  await input.fill('Расскажи про свои увлечения')
+  const started=Date.now()
+  await input.press('Enter')
+  await chat.locator('.typing span').nth(2).waitFor()
+  assert.equal(await chat.locator('article.assistant').count(),0)
+  await chat.locator('article.assistant').first().waitFor()
+  assert(Date.now()-started>=780)
+  await chat.locator('.feed[aria-busy=false]').first().waitFor()
+  const parts=chat.locator('article.assistant')
+  const before=await parts.count()
+  await input.fill('Как думаешь, у меня получится найти новую работу?')
+  await input.press('Enter')
+  for(let i=0;i<3;i++){
+    await chat.locator('.typing').waitFor()
+    await parts.nth(before+i).waitFor()
+    assert.equal(await parts.count(),before+i+1)
+  }
+  await chat.locator('.feed[aria-busy=false]').waitFor()
   await send('У тебя обязательно получится записать альбом')
   await send('Ты очень талантливый')
   const reaction=chat.locator('.facts .mood:visible')
@@ -84,8 +108,22 @@ async function run(browser,width){
   assert.equal(await reaction.getAttribute('data-emotion'),'happy')
   await send('Ты идиот')
   assert.equal(await reaction.getAttribute('data-emotion'),'angry')
-  await chat.locator('.facts .mood:visible:not([data-emotion=angry])').waitFor({timeout:9000})
+  await page.reload()
+  await select('София')
+  await chat.locator('.facts .mood:visible[data-emotion=angry]').waitFor()
+  await send('Как твои дела?')
+  assert.equal(await reaction.getAttribute('data-emotion'),'angry')
   await send('Извини, я был неправ')
+  for(const name of ['Марк','София']){
+    await select(name)
+    legacy=name==='Марк'
+    for(const [text,state] of [['Ты очень талантливый','embarrassed'],['Ты идиот','angry'],['Извини','happy']]){
+      await send(text)
+      await chat.locator('.art img.shown[src$="/'+state+'.png"]').waitFor()
+      if(legacy)await chat.getByText(/Перезапустите API/).waitFor()
+      assert.equal(await reaction.getAttribute('data-emotion'),state)
+    }
+  }
   await chat.locator('.menu').click()
   await page.screenshot({path:'.tools/profile-'+width+'.png'})
   console.log(width,'ok')

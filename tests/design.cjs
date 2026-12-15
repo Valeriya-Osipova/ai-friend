@@ -22,6 +22,7 @@ async function run(browser,width){
       await input.fill(text)
       await input.press('Enter')
       await chat.locator('article.assistant').nth(count).waitFor()
+      await chat.locator('.feed[aria-busy=false]').waitFor()
     }
     await send('Как твои дела?')
     await send('Расскажи о себе')
@@ -37,7 +38,7 @@ async function run(browser,width){
       await send('Ты идиот')
       await chat.locator('.art img.shown[src$="angry.png"]').waitFor()
       await send('Извини, я был неправ')
-      await chat.locator('.art img.shown').waitFor({state:'detached'})
+      await chat.locator('.art img.shown[src$="happy.png"]').waitFor()
     }
   }
   await page.waitForLoadState('networkidle')
@@ -52,7 +53,7 @@ async function checkFallback(browser){
     const response=await route.fetch({url:origin+url.pathname+url.search})
     if(url.pathname.endsWith('/life')){
       const json=await response.json()
-      Object.assign(json.emotions,{current_emotion:'sad',mood_label:'Немного грустно'})
+      Object.assign(json.emotions,{current_emotion:'sad',immediate_reaction:null,reaction_label:null,mood_label:'Немного грустно'})
       await route.fulfill({response,json})
     }else await route.fulfill({response})
   })
