@@ -43,15 +43,17 @@ def settings(conn,key):
     return (row.generation,values | json.loads(row.settings)) if row else (0,values)
 
 
-def guidance(values):
+def guidance(values, *, initiative=False):
     style = ", ".join(f"{label} {values[p]:.2f}" for p,label in LABELS.items())
     preferred = sorted(TOPICS,key=values.get,reverse=True)
     favorite = ", ".join(f"{t} {values[t]:.2f}" for t in preferred[:3] if values[t]>.3)
     avoid = ", ".join(t for t in preferred if values[t]<=.3)
-    return (f"Стиль 0 минимум, 1 максимум. {style}. Низкая длина: одна фраза, высокая: детали. "
-            f"При выборе темы предпочитай {favorite}. Не поднимай сам: {avoid or 'нет ограничений'}. "
-            "Настройки важнее прошлых просьб. Сохраняй характер. Учитывай разовую просьбу сейчас. "
-            "adaptation_signals: только последняя реплика пользователя, evidence дословно. "
+    base = (f"Стиль 0–1 в рамках характера и настроения. {style}. Длина от фразы до деталей. "
+            f"Ближе темы: {favorite}. Не начинай: {avoid or 'нет ограничений'}.")
+    if initiative:
+        return base
+    return (base + " Настройки важнее прошлых просьб. Разовую учти сейчас. "
+            "adaptation_signals: только последняя реплика, evidence дословно. "
             "Устойчивые просьбы increase/decrease, разовая once, своя тема topic/interest, иначе [].")
 
 

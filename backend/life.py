@@ -92,10 +92,10 @@ def story_context(life):
     lines = [life["local"][:16] + " " + life["activity"],
              "Личная история " + ("завершена" if life["complete"] else "в процессе") +
              ". Факты ниже важнее исходной ситуации, примеров и памяти. Не выдумывай продолжение. Упоминай по делу."]
-    lines.append("Сейчас в речи учитывай состояние " + (life.get("reaction") or life.get("visual") or "neutral") +
-                 ". Не называй его код.")
+    lines.append("Временный тон, не черта личности: " +
+                 (life.get("reaction") or life.get("visual") or "neutral") + ".")
     level = LEVELS[life["level"]]
-    lines.append(level[1]+". "+level[4]+" Без ревности, давления и требований внимания.")
+    lines.append(level[1]+". "+level[4])
     for row in events[-3:]:
         local = datetime.fromisoformat(row["game_at"]).astimezone(ZoneInfo(life["zone"]))
         lines.append(local.date().isoformat()+" "+row["friends"]+" · "+row["description"])
